@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>听屿音乐｜把 NAS、网盘和本地曲库摊成一片海的 Windows 播放器</title>
+  <meta name="description" content="听屿音乐 1.1.12 新版官网上线：NAS / 115 网盘音乐来源可管理、可删除、可再加；全库搜歌、扫描封面、搜索歌词；22 列无限海报墙与双击全屏歌词。Windows 10 / 11 免费下载。">
+  <meta name="theme-color" content="#050811">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="assets/favicon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icon-256.png">
+  <link rel="canonical" href="https://liam2037.github.io/tingyu-downloads/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="听屿音乐 TINGYU MUSIC">
+  <meta property="og:title" content="听屿音乐 1.1.12｜把整座音乐库，摊成一片海。">
+  <meta property="og:description" content="NAS、115 网盘、本地文件夹都能接入。22 列无限海报墙 · 搜歌搜封面搜歌词 · 双击全屏歌词。Windows 10/11 免费下载。">
+  <meta property="og:image" content="assets/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"听屿音乐","alternateName":"Tingyu Music","operatingSystem":"Windows 10, Windows 11","applicationCategory":"MultimediaApplication","softwareVersion":"1.1.12","fileSize":"184019456","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14m0 0-5.2-5.2M18.5 12l-5.2 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4.5v14m0 0 5.2-5.2M12 18.5l-5.2-5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.8-4.8M12 15l-4.8-4.8M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.4L19.2 6.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-nas" viewBox="0 0 24 24"><rect x="5.2" y="2.8" width="13.6" height="18.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.6 7.3h6.8M8.6 11.1h6.8M8.6 14.9h6.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15.7" cy="18.1" r="1" fill="currentColor"/><circle cx="12.4" cy="18.1" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.3 18.5h10.2a4.1 4.1 0 0 0 .7-8.14 5.9 5.9 0 0 0-11.35-1.7A4.95 4.95 0 0 0 7.3 18.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 13v5m0 0-2.2-2.2M12 18l2.2-2.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 15.5 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-cover" viewBox="0 0 24 24"><rect x="3.2" y="4" width="17.6" height="16" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9.1" r="1.4" fill="currentColor"/><path d="m5 17 4.5-4.4 3.2 3 2.5-2.2L19 17.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M5 4.3h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-4.8 3v-3H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.3 8.6h9.4M7.3 12h6.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-wall" viewBox="0 0 24 24"><rect x="3.2" y="3.2" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.8" y="3.2" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="3.2" y="13.8" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.8" y="13.8" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 19.4 5v6c0 4.7-2.8 8.2-7.4 10.2C7.4 19.2 4.6 15.7 4.6 11V5L12 2.8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.6 11.8 2.3 2.3 4.5-4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2.6 2.2 6.4 6.6 2.3-6.6 2.4-2.2 6.5-2.2-6.5L3.2 11.3l6.6-2.3L12 2.6Z" fill="currentColor"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.4" y="8.4" width="11.2" height="11.8" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.5 8V6.4a2.2 2.2 0 0 0-2.2-2.2H6.6a2.2 2.2 0 0 0-2.2 2.2v7.3a2.2 2.2 0 0 0 2.2 2.2h1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.2 7.2a2 2 0 0 1 2-2h4.1l2.2 2.3h7.3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5.2a2 2 0 0 1-2-2V7.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3.5 10.6v2.8m4-7.2v11.6m4.5-14v16.4m4.5-13.2v10m4-6.4v2.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <header class="site-header" id="siteHeader">
+    <div class="nav-shell">
+      <a class="brand" href="#top" aria-label="听屿音乐 · 回到顶部">
+        <img src="assets/icon-256.png" alt="" width="36" height="36">
+        <span class="brand-text"><strong>听屿音乐</strong><small>TINGYU MUSIC</small></span>
+      </a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#features">更新了什么</a>
+        <a href="#sources">NAS / 网盘</a>
+        <a href="#wall">海报墙</a>
+        <a href="#search">搜歌搜封面</a>
+        <a href="#updates">更新日志</a>
+        <a href="#qq">QQ群</a>
+      </nav>
+      <div class="nav-actions">
+        <span class="version-pill">v<span data-version>1.1.12</span></span>
+        <a class="btn btn-primary btn-sm" href="#download" aria-label="前往下载听屿音乐">下载</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <img class="hero-bg" src="assets/wall.webp" alt="" width="1430" height="910" fetchpriority="high">
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="kicker">TINGYU MUSIC · WINDOWS DESKTOP</p>
+          <h1 id="hero-title">
+            <span class="line">把整座</span>
+            <span class="line">音乐库，</span>
+            <span class="line hero-accent">摊成一片海。</span>
+          </h1>
+          <p class="hero-lead">听屿音乐，是一款只属于你自己的 Windows 桌面播放器。把 NAS、115 网盘和本地文件夹连成一座曲库，让封面像潮水一样，一张接一张地漫过屏幕。</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="#download"><svg class="icon"><use href="#i-download"/></svg><span>免费下载 Windows 版</span></a>
+            <a class="btn btn-ghost btn-lg" href="#features"><span>先看看更新了什么</span><svg class="icon"><use href="#i-arrow-down"/></svg></a>
+          </div>
+          <ul class="hero-meta" aria-label="版本信息">
+            <li>Windows 10 / 11 x64</li>
+            <li>v<span data-version>1.1.12</span></li>
+            <li><span data-size>175.5 MB</span></li>
+            <li>免费</li>
+          </ul>
+        </div>
+
+        <div class="hero-device" aria-label="听屿音乐 1.1.12 主界面预览">
+          <div class="hero-window">
+            <div class="window-bar"><span class="window-dots"><i></i><i></i><i></i></span><span>听屿音乐 · 封面墙</span><span class="window-tag">1.1.12</span></div>
+            <img src="assets/home.webp" alt="听屿音乐主界面：透明悬浮侧栏盖在 22 列无限海报墙上，底部是透明播放栏" width="1430" height="910">
+          </div>
+          <div class="floating-chip chip-a"><span class="chip-dot"></span><span>单击播放</span><span class="chip-sep">·</span><span>双击歌词</span></div>
+          <div class="floating-chip chip-b"><strong>22</strong><span>列封面</span><span class="chip-sep">/</span><strong>0.30×</strong><span>全览</span></div>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#features"><span>往下逛</span><span class="scroll-line" aria-hidden="true"></span></a>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span><b>NAS 直连</b><i>·</i> 飞牛音乐 / SMB / WebDAV</span><span><b>115 网盘</b><i>·</i> 扫码登录，直接听</span><span><b>搜歌 · 搜封面 · 搜歌词</b><i>·</i> 缺什么补什么</span><span><b>22 列无限海报墙</b><i>·</i> 10000 首同一面墙</span><span><b>双击封面</b><i>·</i> 立即进入全屏歌词</span><span><b>只保留深色</b><i>·</i> 更安静，更顺滑</span>
+        <span><b>NAS 直连</b><i>·</i> 飞牛音乐 / SMB / WebDAV</span><span><b>115 网盘</b><i>·</i> 扫码登录，直接听</span><span><b>搜歌 · 搜封面 · 搜歌词</b><i>·</i> 缺什么补什么</span><span><b>22 列无限海报墙</b><i>·</i> 10000 首同一面墙</span><span><b>双击封面</b><i>·</i> 立即进入全屏歌词</span><span><b>只保留深色</b><i>·</i> 更安静，更顺滑</span>
+      </div>
+    </div>
+
+    <!-- FEATURE INDEX -->
+    <section class="section features" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head split-head" data-reveal>
+          <div>
+            <p class="kicker">01 / WHAT'S NEW</p>
+            <h2 class="section-title" id="features-title">更新，不是堆功能。<br><span class="thin">是每天都会用的那几件，变顺手。</span></h2>
+          </div>
+          <p class="section-lead">这一版，我们把最常用的四件事重新整理了一遍：<strong>网盘、NAS、搜歌与封面歌词</strong>。没有多出来的入口，只有更清楚的来源、更快的搜索，和更完整的歌词。</p>
+        </div>
+
+        <div class="feature-grid">
+          <a class="feature-card feature-sources" href="#sources" data-reveal>
+            <span class="feature-no">01</span>
+            <span class="feature-icon"><svg class="icon"><use href="#i-nas"/></svg></span>
+            <div>
+              <p class="feature-kicker">SOURCES MANAGER</p>
+              <h3>NAS / 网盘<br>来源管理</h3>
+              <p>已添加了什么来源、什么 IP、多少首，一行看清。每行可删除，删完还能再加。</p>
+            </div>
+            <span class="feature-link">看来源管理 <svg class="icon"><use href="#i-arrow"/></svg></span>
+            <div class="protocol-dots" aria-hidden="true"><span>飞牛</span><span>SMB</span><span>WebDAV</span><span>115</span><span>本地</span></div>
+          </a>
+          <a class="feature-card feature-search" href="#search" data-reveal>
+            <span class="feature-no">02</span>
+            <span class="feature-icon"><svg class="icon"><use href="#i-search"/></svg></span>
+            <div>
+              <p class="feature-kicker">SEARCH</p>
+              <h3>搜歌</h3>
+              <p>歌名、专辑、歌手，想起哪个词都能搜。</p>
+            </div>
+            <span class="feature-link">去看搜索 <svg class="icon"><use href="#i-arrow"/></svg></span>
+          </a>
+          <a class="feature-card feature-cover" href="#search" data-cover-jump data-reveal>
+            <span class="feature-no">03</span>
+            <span class="feature-icon"><svg class="icon"><use href="#i-cover"/></svg></span>
+            <div>
+              <p class="feature-kicker">COVER &amp; LYRICS</p>
+              <h3>搜封面 · 搜歌词</h3>
+              <p>缺海报、缺歌词，一键扫描补全。先看已有资料，再在线匹配。</p>
+            </div>
+            <span class="feature-link">去看封面歌词 <svg class="icon"><use href="#i-arrow"/></svg></span>
+          </a>
+          <a class="feature-card feature-wall" href="#wall" data-reveal>
+            <img src="assets/zoom.webp" alt="" width="1430" height="910">
+            <div class="feature-wall-shade" aria-hidden="true"></div>
+            <span class="feature-no">04</span>
+            <div class="feature-wall-copy">
+              <p class="feature-kicker">ROAMING WALL</p>
+              <h3>22 列封面列车，<br>一直有下一张。</h3>
+              <p>从 0.30× 到 1.65×，一面会呼吸的封面墙。固定 968 个节点，10000 首歌也不怕。</p>
+            </div>
+            <span class="feature-link">去看海报墙 <svg class="icon"><use href="#i-arrow"/></svg></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCES -->
+    <section class="section sources" id="sources" aria-labelledby="sources-title">
+      <div class="container source-layout">
+        <div class="source-copy" data-reveal>
+          <p class="kicker">02 / NAS &amp; NETDISK</p>
+          <h2 class="section-title" id="sources-title">NAS、网盘，<br>现在都归你管。</h2>
+          <p class="section-lead">点「添加NAS音乐」或「添加网盘音乐」，先看到的不是登录表单，而是你已经拥有的音乐来源。</p>
+          <ul class="points">
+            <li><span class="point-icon"><svg class="icon"><use href="#i-check"/></svg></span><div><strong>什么网、什么 IP，清清楚楚。</strong><span>每行写明来源名称、网络协议、IP / 主机地址，以及它带来的曲目数量。</span></div></li>
+            <li><span class="point-icon"><svg class="icon"><use href="#i-check"/></svg></span><div><strong>删除，只删听屿里的索引。</strong><span>先确认，再移除这个来源、曲目索引和封面缓存。不会碰 NAS、网盘或本地文件夹里的原始音乐文件。</span></div></li>
+            <li><span class="point-icon"><svg class="icon"><use href="#i-check"/></svg></span><div><strong>删掉以后，随时再加回来。</strong><span>列表底部一直留着「添加 NAS音乐 / 添加网盘音乐」，重新添加只要一步。</span></div></li>
+          </ul>
+          <div class="protocols" aria-label="支持的音乐来源">
+            <span class="protocol"><svg class="icon"><use href="#i-wave"/></svg>飞牛音乐</span>
+            <span class="protocol"><svg class="icon"><use href="#i-nas"/></svg>SMB 共享</span>
+            <span class="protocol"><svg class="icon"><use href="#i-cloud"/></svg>WebDAV</span>
+            <span class="protocol"><svg class="icon"><use href="#i-cloud"/></svg>115 网盘</span>
+            <span class="protocol"><svg class="icon"><use href="#i-folder"/></svg>本地文件夹</span>
+          </div>
+        </div>
+
+        <div class="source-art" data-reveal>
+          <figure class="shot-frame sources-shot">
+            <figcaption class="frame-caption"><span><i></i> 真实界面 · NAS 来源管理</span><span>1.1.12</span></figcaption>
+            <img src="assets/sources.webp" alt="听屿音乐 NAS 音乐来源管理界面：家里的 NAS、飞牛 NAS 和家庭 SMB 三条来源，每条显示协议、IP/主机、曲目数量与删除按钮" width="676" height="484" loading="lazy">
+          </figure>
+          <figure class="shot-frame netdisk-shot">
+            <figcaption class="frame-caption"><span><i></i> 网盘同样能管</span><span>115</span></figcaption>
+            <img src="assets/netdisk.webp" alt="听屿音乐网盘音乐来源管理界面：115 网盘显示已登录、曲目数量与删除按钮，下方有添加网盘音乐按钮" width="676" height="344" loading="lazy">
+          </figure>
+          <div class="art-note"><span class="note-dot"></span>删除来源 <strong>≠</strong> 删除原始文件</div>
+        </div>
+      </div>
+      <div class="container source-facts" data-reveal>
+        <div><strong>3</strong><span>种 NAS 协议<br><small>飞牛 / SMB / WebDAV</small></span></div>
+        <div><strong>115</strong><span>网盘直接接入<br><small>扫码登录，不用下载</small></span></div>
+        <div><strong>0</strong><span>个原始文件会被删除<br><small>只清听屿内的索引与封面</small></span></div>
+        <div><strong>∞</strong><span>随时可再添加<br><small>列表底部一直有添加入口</small></span></div>
+      </div>
+    </section>
+
+    <!-- WALL SHOWCASE -->
+    <section class="showcase" id="wall" aria-labelledby="wall-title">
+      <img class="showcase-bg" src="assets/zoom.webp" alt="" width="1430" height="910" loading="lazy">
+      <div class="showcase-shade" aria-hidden="true"></div>
+      <div class="container showcase-inner">
+        <div class="showcase-copy" data-reveal>
+          <p class="kicker">03 / COVER ROAMING</p>
+          <h2 class="section-title" id="wall-title">一眼七列，<br>一眼二十二列。</h2>
+          <p class="section-lead">滚轮轻轻一推，封面墙从 0.30× 拉到 1.65×。缩到最远，22 列封面铺满整扇窗，大约 330 张照片同时入眼；放大，再慢慢看细节。</p>
+          <div class="showcase-actions">
+            <span class="pill">滚轮缩放 0.30×–1.65×</span>
+            <span class="pill">左 / 右键拖动漫游</span>
+            <span class="pill">Shift + 滚轮横移</span>
+          </div>
+        </div>
+        <div class="showcase-stats" data-reveal>
+          <div><strong>22</strong><span>列封面同时铺满</span></div>
+          <div><strong>968</strong><span>个固定封面节点</span></div>
+          <div><strong>10000</strong><span>首也能在同一面墙</span></div>
+          <div><strong>0.30×</strong><span>最远缩放 · 约 330 张封面</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container wall-notes">
+      <article data-reveal><span class="note-no">A</span><h3>滚不完，也不会跳。</h3><p>每列两页、22 首一页，滚到接缝时在同一帧换下一页。全库确定性洗牌后均匀分列，300 / 800 / 1000 / 10000 首，都能一路滚到每一首。</p></article>
+      <article data-reveal><span class="note-no">B</span><h3>封面早就准备好了。</h3><p>墙面会提前预载四周的封面；打开软件先等开场的照片齐全，再整面墙一次淡入。拖动边缘、缩放大小，不再看见空白和闪图。</p></article>
+      <article data-reveal><span class="note-no">C</span><h3>单击听歌，双击看见歌词。</h3><p>单击封面，播放 / 暂停。双击任意一张，立即进入全屏「正在播放」：左边专辑封面，右边同步歌词。播放栏自动淡出，鼠标移到底部再回来。</p></article>
+    </div>
+
+    <!-- SEARCH / COVER / LYRICS -->
+    <section class="section search-section" id="search" aria-labelledby="search-title">
+      <div class="container">
+        <div class="section-head split-head" data-reveal>
+          <div>
+            <p class="kicker">04 / SEARCH &amp; COMPLETE</p>
+            <h2 class="section-title" id="search-title">找歌，<br>也可以只记得半句。</h2>
+          </div>
+          <p class="section-lead">歌名、专辑、歌手，想到什么就能搜。缺封面、缺歌词，也不用一首首找 —— 点一下「扫描封面歌词」，听屿替你补齐。</p>
+        </div>
+
+        <div class="search-tabs" role="tablist" aria-label="搜索与补全功能" data-reveal>
+          <button class="search-tab is-active" id="tab-songs" type="button" role="tab" aria-selected="true" aria-controls="panel-songs" data-tab="songs"><span class="tab-no">01</span><span><strong>搜歌</strong><small>歌名 / 专辑 / 歌手</small></span></button>
+          <button class="search-tab" id="tab-cover" type="button" role="tab" aria-selected="false" aria-controls="panel-cover" data-tab="cover" tabindex="-1"><span class="tab-no">02</span><span><strong>搜封面</strong><small>缺海报，一键补全</small></span></button>
+          <button class="search-tab" id="tab-lyrics" type="button" role="tab" aria-selected="false" aria-controls="panel-lyrics" data-tab="lyrics" tabindex="-1"><span class="tab-no">03</span><span><strong>搜歌词</strong><small>已有 LRC 先读，再在线匹配</small></span></button>
+        </div>
+
+        <div class="search-stage" data-reveal>
+          <div class="search-screen">
+            <div class="screen-bar"><span class="window-dots"><i></i><i></i><i></i></span><span data-screen-title>搜歌 · 全库搜索</span><span class="screen-live"><i></i> 真实界面</span></div>
+            <div class="tab-panel is-active" id="panel-songs" role="tabpanel" aria-labelledby="tab-songs" data-panel="songs"><img src="assets/search.webp" alt="听屿音乐搜索「夜」的结果：相关专辑和 5 首歌曲" width="1430" height="910" loading="lazy"></div>
+            <div class="tab-panel" id="panel-cover" role="tabpanel" aria-labelledby="tab-cover" data-panel="cover" hidden><img src="assets/metadata.webp" alt="听屿音乐扫描封面和歌词弹窗：筛选项、待补全歌曲列表和开始扫描按钮" width="1430" height="910" loading="lazy"></div>
+            <div class="tab-panel" id="panel-lyrics" role="tabpanel" aria-labelledby="tab-lyrics" data-panel="lyrics" hidden><img src="assets/lyrics.webp" alt="听屿音乐全屏正在播放与同步歌词界面" width="1205" height="911" loading="lazy"></div>
+          </div>
+
+          <div class="search-info">
+            <article class="tab-info is-active" data-info="songs">
+              <p class="info-kicker">SEARCH SONGS / 01</p>
+              <h3>想得起名字，<br>就找得到。</h3>
+              <p>输入一个词，听屿会同时翻过整个曲库。先给你相关专辑，再列出匹配歌曲；点「播放全部」，接下来就是你的歌单。</p>
+              <ul class="mini-points"><li>歌名 / 专辑 / 歌手</li><li>专辑与歌曲同屏结果</li><li>播放全部 / 随机播放</li></ul>
+              <span class="sample-note">界面示意 · 曲库为测试数据</span>
+            </article>
+            <article class="tab-info" data-info="cover" hidden>
+              <p class="info-kicker">SEARCH COVERS / 02</p>
+              <h3>缺海报的，<br>一次性补上。</h3>
+              <p>侧栏点「扫描封面歌词」，能看到缺海报、缺歌词的歌曲和数量。勾选后开始扫描，听屿会从公开资料源为它匹配封面；不确定的会跳过，已补全的会保留。</p>
+              <ul class="mini-points"><li>缺海报 / 缺歌词分类筛选</li><li>只保存到听屿，不改原文件</li><li>先查已有资料，再在线匹配</li></ul>
+              <span class="sample-note">界面示意 · 曲库为测试数据</span>
+            </article>
+            <article class="tab-info" data-info="lyrics" hidden>
+              <p class="info-kicker">SEARCH LYRICS / 03</p>
+              <h3>先找已有的，<br>再补缺的。</h3>
+              <p>飞牛音乐自带的歌词、同目录的 .lrc 优先读；没有的再上网找。补全后，双击任意封面，就能在全屏播放页看歌词跟着旋律走。</p>
+              <ul class="mini-points"><li>优先同目录 LRC</li><li>缺歌词在线匹配</li><li>全屏歌词 · 逐行滚动</li></ul>
+              <span class="sample-note">界面示意 · 曲库为测试数据</span>
+            </article>
+          </div>
+        </div>
+        <div class="search-footnote" data-reveal><svg class="icon"><use href="#i-shield"/></svg><span>在线匹配只读取公开的封面和歌词信息，<strong>不会上传你的歌曲原文件，也不改动音乐文件</strong>。扫描不出来的歌，会安静地跳过。</span></div>
+      </div>
+    </section>
+
+    <!-- UPDATES -->
+    <section class="section updates" id="updates" aria-labelledby="updates-title">
+      <div class="container">
+        <div class="updates-head" data-reveal>
+          <div>
+            <p class="kicker">05 / CHANGELOG</p>
+            <h2 class="section-title" id="updates-title">一路更新，<br>到 1.1.12。</h2>
+          </div>
+          <p class="section-lead">从一个能听歌的小工具，到一面 22 列的无限海报墙。把这一路真正影响每天使用体验的变化，都列在这里。</p>
+        </div>
+
+        <div class="latest-card" data-reveal>
+          <div class="latest-version"><span class="latest-label">最新版本</span><strong>1.1.12</strong><span class="latest-date">2026.12.18</span></div>
+          <div class="latest-body">
+            <h3>换页那一刻，终于不跳了。</h3>
+            <div class="latest-grid">
+              <div><span class="latest-mark">01</span><strong>换页边界，画面先不动</strong><p>动画跑完一轮的那一瞬，两个页面槽位都先保持当前画面；无论浏览器在边界排哪一帧，看起来都完全一致。</p></div>
+              <div><span class="latest-mark">02</span><strong>下一帧，在屏幕外换好</strong><p>等边界过去，才在屏幕外把下一页准备好。之前个别列偶尔闪出 1–2 帧新封面又跳回的问题，这一次从根上解决。</p></div>
+              <div><span class="latest-mark">03</span><strong>深色、预载，全部保留</strong><p>只留深色；封面大范围预载；启动时整面墙一次淡入；拖到上、下、左、右边缘和缩放后，不再等图出现空白。</p></div>
+              <div><span class="latest-mark">04</span><strong>缩放、改窗口尺寸更轻</strong><p>每张封面的模糊光斑与混合滤镜已经拆掉；22 列 · 0.30× 全览 · 968 个固定节点，10000 首也在同一面墙。</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="release-list">
+          <details class="release" data-reveal>
+            <summary><span class="release-ver">1.1.11</span><span class="release-name">只留深色，封面不闪</span><span class="release-tag">深色 · 预载 · 整墙淡入 · 去滤镜</span><span class="release-caret" aria-hidden="true"></span></summary>
+            <ul>
+              <li>删除外观切换图标与浅色主题，整个软件只保留深色这一套外观。</li>
+              <li>封面改为按墙容器大范围预载；启动时先等开场封面加载好，整面墙一次淡入，不再逐张闪。</li>
+              <li>去掉每张封面里重复叠加的模糊光斑与混合层，窗口放大缩小不再残影、一卡一卡。</li>
+            </ul>
+          </details>
+          <details class="release" data-reveal>
+            <summary><span class="release-ver">1.1.10</span><span class="release-name">封面更多，操作更少</span><span class="release-tag">22 列 · 双击歌词 · 来源管理</span><span class="release-caret" aria-hidden="true"></span></summary>
+            <ul>
+              <li>海报墙扩到 22 列，最小 0.30×，约 330 张封面同时可见；仍然只有 968 个节点。</li>
+              <li>单击播放 / 暂停，双击封面立即进入全屏正在播放 / 歌词页。</li>
+              <li>新增 NAS / 网盘来源管理：每行显示协议与 IP，可删除；删除只清听屿里的索引与封面，可再添加。</li>
+              <li>修复底部播放栏被侧栏挤成 50px 的问题；恢复满宽、3.6 秒自动隐藏、底部唤出。侧栏 8 秒自动收起，暂停恢复。</li>
+              <li>隐藏 / 退出入口全部删除，底部只留 QQ 群、检查更新、版本。</li>
+            </ul>
+          </details>
+          <details class="release" data-reveal>
+            <summary><span class="release-ver">1.1.9</span><span class="release-name">把整座曲库，铺满整扇窗</span><span class="release-tag">虚拟无限墙 · 透明侧栏</span><span class="release-caret" aria-hidden="true"></span></summary>
+            <ul>
+              <li>海报墙改为虚拟分页：每列 2 页 × 22 首，整墙固定 968 个封面节点，10000 首也不卡。</li>
+              <li>侧栏变成覆盖在墙上的深色半透明玻璃；点听屿 Logo 收起 / 展开，不改变墙宽、不重排滚动列。</li>
+              <li>侧栏底部改为 QQ 群 777682935，点击直接调起 QQ 群名片。</li>
+            </ul>
+          </details>
+          <details class="release" data-reveal>
+            <summary><span class="release-ver">1.1.8</span><span class="release-name">把封面墙，变成可漫游的海</span><span class="release-tag">正面封面 · 拖动 · 缩放</span><span class="release-caret" aria-hidden="true"></span></summary>
+            <ul>
+              <li>改为正面方形封面墙；支持左 / 右键拖动漫游、滚轮 0.30×–1.65× 缩放、Shift + 滚轮横移。</li>
+              <li>减少每张封面的重特效，拖动与缩放更顺滑；窗口尺寸变化时暂停滚动，恢复后继续。</li>
+            </ul>
+          </details>
+          <details class="release" data-reveal>
+            <summary><span class="release-ver">1.1.7</span><span class="release-name">全屏海报墙与影院式播放栏</span><span class="release-tag">全屏墙 · 自动隐藏播放栏</span><span class="release-caret" aria-hidden="true"></span></summary>
+            <ul>
+              <li>主页海报墙铺满整扇窗，侧栏与顶部栏半透明悬浮。</li>
+              <li>底部播放栏自动隐藏：播放时 3.6 秒淡出，鼠标移到底部再出现；搜索与入口重新排布。</li>
+            </ul>
+          </details>
+          <details class="release" data-reveal>
+            <summary><span class="release-ver">1.1.6</span><span class="release-name">115 网盘也能直接听</span><span class="release-tag">扫码登录 · 网盘曲库</span><span class="release-caret" aria-hidden="true"></span></summary>
+            <ul>
+              <li>侧栏「添加网盘音乐」上线：115 网盘扫码登录，选择网盘里的音乐文件夹，像 NAS 一样扫描曲库。</li>
+              <li>网盘歌曲保持原始文件播放，支持拖动进度；同目录 .lrc 歌词也能读。</li>
+            </ul>
+          </details>
+          <details class="release" data-reveal>
+            <summary><span class="release-ver">1.1.5 → 1.1.4</span><span class="release-name">把封面和歌词补齐</span><span class="release-tag">扫描封面歌词 · 本地音乐补全</span><span class="release-caret" aria-hidden="true"></span></summary>
+            <ul>
+              <li>1.1.5：新增「扫描封面歌词」，缺封面、缺歌词可以分类勾选、一键补全；增加 QQ 音乐备用匹配源。</li>
+              <li>1.1.4：本地音乐自动补全；自动识别同目录的专辑封面；本地扫描结果会刷新到首页。</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section class="section download-section" id="download" aria-labelledby="download-title">
+      <div class="container">
+        <div class="download-panel" data-reveal>
+          <div class="download-copy">
+            <p class="kicker">06 / DOWNLOAD</p>
+            <h2 class="section-title" id="download-title">今晚，把音乐<br><span class="thin">搬回自己的岛。</span></h2>
+            <p class="section-lead">Windows 10 / 11 x64，免费下载。没有登录门槛、没有提取码、没有捆绑；下载完，选择你的 NAS、网盘或一个本地文件夹就能开始。</p>
+            <ul class="download-points">
+              <li><svg class="icon"><use href="#i-check"/></svg>免费使用，无广告与直播</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>歌曲原文件只在自己设备上，封面歌词在线匹配也不上传原文件</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>已安装旧版？打开软件，点侧栏「检查更新」</li>
+            </ul>
+          </div>
+          <aside class="download-ticket" aria-label="下载安装包">
+            <div class="ticket-top"><span class="ticket-os"><svg class="icon"><use href="#i-shield"/></svg> FOR WINDOWS</span><span class="ticket-badge">FREE</span></div>
+            <div class="ticket-version">v<span data-version>1.1.12</span></div>
+            <div class="ticket-file" data-filename>Tingyu-Music-Setup-1.1.12.exe</div>
+            <div class="ticket-specs"><span>Windows 10 / 11 · x64</span><span><span data-size>175.5 MB</span></span></div>
+            <a class="btn btn-primary btn-xl ticket-btn" data-download-link href="#"><svg class="icon"><use href="#i-download"/></svg><span>免费下载听屿音乐</span></a>
+            <p class="ticket-note">点击直接下载安装包 · 无需登录 · 不限速</p>
+            <div class="sha-box"><span class="sha-label">SHA-256 校验值</span><code data-sha>75A49E1748876D152BF93B8BB10684CA988AC26E960E0C74592A34FB23B97F2E</code><button class="copy-btn" type="button" data-copy-sha aria-label="复制 SHA-256 校验值"><svg class="icon"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <div class="ticket-foot"><span><svg class="icon"><use href="#i-shield"/></svg> 安装包已签名，应用内更新会校验</span><span>v<span data-version>1.1.12</span> · 2026.12.18</span></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- QQ GROUP -->
+    <section class="qq-section" id="qq" aria-labelledby="qq-title">
+      <div class="container">
+        <div class="qq-card" data-reveal>
+          <div class="qq-copy">
+            <p class="kicker">07 / QQ COMMUNITY</p>
+            <h2 id="qq-title">有问题？来群里说。</h2>
+            <p>安装、NAS 连接、封面歌词匹配，或者只是来聊聊最近在听什么。听屿交流群里见。</p>
+          </div>
+          <div class="qq-action">
+            <span class="qq-label">听屿音乐 · QQ 交流群</span>
+            <strong class="qq-number">777682935</strong>
+            <div class="qq-buttons">
+              <a class="btn btn-primary" href="mqqapi://card/show_pslcard?src_type=internal&amp;version=1&amp;uin=777682935&amp;card_type=group&amp;source=qrcode">打开 QQ 加入群聊</a>
+              <button class="btn btn-ghost" type="button" data-copy-qq><span>复制群号</span></button>
+            </div>
+            <span class="qq-hint">点按钮会尝试调起 QQ；没有反应就复制群号，在 QQ 里搜索加入。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section faq-section" id="faq" aria-labelledby="faq-title">
+      <div class="container faq-layout">
+        <div class="faq-head" data-reveal>
+          <p class="kicker">08 / Q &amp; A</p>
+          <h2 class="section-title" id="faq-title">还有些<br>想知道的。</h2>
+          <p class="section-lead">没用过 NAS 也能用。把音乐放在一个文件夹里，也可以从本地音乐开始。</p>
+        </div>
+        <div class="faq-list" data-reveal>
+          <details open><summary><span>01</span>听屿音乐是什么？要付费吗？</summary><p>听屿音乐是给 Windows 10 / 11 用的桌面音乐播放器，把 NAS、115 网盘和本地文件夹里的歌集中到一座曲库里。你可以把它想成一座只属于你的音乐岛：没有广告、没有直播，免费使用。</p></details>
+          <details><summary><span>02</span>它能连接哪些音乐来源？</summary><p>NAS 这边支持飞牛音乐、SMB 共享和 WebDAV；网盘支持 115 网盘（扫码登录后选择文件夹）；也可以直接添加本机音乐文件夹。所有来源都在同一个侧栏里管理。</p></details>
+          <details><summary><span>03</span>删除一个来源，会把 NAS 或网盘里的音乐删掉吗？</summary><p>不会。点「删除」后先出现确认提示，确认后只会移除听屿里的这个来源、曲目索引与封面缓存。NAS、115 网盘或本地文件夹里的原始文件不会动；之后随时可以再添加回来。</p></details>
+          <details><summary><span>04</span>搜封面、搜歌词是怎么工作的？会上传我的歌吗？</summary><p>在侧栏点「扫描封面歌词」，勾选缺少封面或歌词的歌曲。听屿会先检查已有资料（飞牛音乐自带的歌词、同目录 .lrc 等），再联网匹配缺失的公开封面和歌词。在线匹配只读取公开的封面和歌词信息，不会上传你的歌曲原文件，也不会改动音乐文件；匹配不准的歌曲会自动跳过。</p></details>
+          <details><summary><span>05</span>海报墙为什么可以从 0.30× 看到 1.65×？</summary><p>我们为 22 列封面做了虚拟分页：每列保留两页、每页 22 首，整面墙固定 968 个封面节点；滚到一页结束时在同一帧换入下一页，并为新页面补好封面。滚轮缩放、拖动漫游都能用；最小 0.30× 时大约 330 张封面同时可见，10000 首歌也不会让页面节点无限变多。</p></details>
+          <details><summary><span>06</span>怎么更新到 1.1.12？</summary><p>已经安装旧版的话，打开听屿音乐，在侧栏底部点「检查更新」；也可以回到这里下载最新版安装包。1.1.12 是当前最新版：修复 22 列海报墙换页瞬间个别列的闪跳，并保留 1.1.11 的只保留深色、封面预加载、启动整墙淡入与缩放优化。</p></details>
+          <details><summary><span>07</span>支持 Mac 或手机吗？有交流群吗？</summary><p>目前只提供 Windows 10 / 11 x64 版本。QQ 交流群：<strong>777682935</strong>，欢迎来聊听歌体验、提使用问题。</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <img src="assets/icon-256.png" alt="" width="52" height="52">
+        <div><strong>听屿音乐</strong><span>你的音乐，你的岛。</span></div>
+      </div>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="#features">更新功能</a><a href="#sources">NAS / 网盘</a><a href="#wall">海报墙</a><a href="#search">搜歌 / 封面 / 歌词</a><a href="#updates">更新日志</a><a href="#qq">QQ群 777682935</a><a href="#faq">常见问题</a>
+      </nav>
+      <div class="footer-meta"><span>Windows 10 / 11 x64 · v<span data-version>1.1.12</span></span><span>QQ 群 777682935</span></div>
+    </div>
+    <div class="container footer-fine"><span>© 2026 听屿音乐 TINGYU MUSIC</span><span>界面截图基于 1.1.11；1.1.12 仅修复换页闪烁，界面相同。曲库为测试数据。</span><a href="#top">回到顶部 ↑</a></div>
+  </footer>
+
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

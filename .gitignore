@@ -1,0 +1,29 @@
+# Dependencies / downloaded toolchain
+node_modules/
+.toolchain/
+.cache/
+
+# Local test profiles, screenshots and logs
+.testdata/
+*.log
+*.out
+
+# Build output
+build/
+dist/
+release/
+
+# Never commit update signing keys or any other local secrets
+secrets/
+*.pem
+.env
+.env.*
+
+# 64 MB ffmpeg binary: installed through @ffmpeg-installer/win32-x64
+resources/bin/ffmpeg.exe
+
+# Generated synthetic test audio/cover fixtures (npm run fixtures)
+tests/fixtures/
+
+# Local website builds
+website/github_site/

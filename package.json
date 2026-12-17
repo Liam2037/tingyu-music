@@ -1,0 +1,45 @@
+{
+  "name": "tingyu-music",
+  "productName": "听屿音乐",
+  "version": "1.1.12",
+  "description": "听屿音乐 — 苹果风格的 Windows NAS 无损音乐播放器",
+  "main": "src/main/main.js",
+  "author": "Tingyu Music",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test --test-isolation=none tests/unit/core.test.mjs tests/unit/integration.test.mjs tests/unit/metadata.test.mjs tests/unit/updater.test.mjs tests/unit/window-shape.test.mjs",
+    "test:e2e": "node tests/e2e/desktop.e2e.mjs",
+    "test:update": "node tests/e2e/update.e2e.mjs",
+    "test:ui": "node tests/e2e/window-controls.mjs && node tests/e2e/ui-stability.mjs",
+    "fixtures": "python scripts/generate-fixtures.py",
+    "desktop:build": "node scripts/build-desktop.mjs",
+    "update:keygen": "node scripts/update-keygen.mjs",
+    "update:manifest": "node scripts/make-update-manifest.mjs",
+    "build": "node scripts/build-all.mjs"
+  },
+  "dependencies": {
+    "@marsaud/smb2": "0.18.0",
+    "lz4js": "0.2.0",
+    "music-metadata": "13.6.0",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@ffmpeg-installer/win32-x64": "4.1.0",
+    "electron": "45.7.0",
+    "playwright-core": "latest",
+    "rcedit": "latest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Liam2037/tingyu-music.git"
+  },
+  "homepage": "https://liam2037.github.io/tingyu-downloads/",
+  "bugs": {
+    "url": "https://github.com/Liam2037/tingyu-music/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
