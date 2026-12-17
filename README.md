@@ -9,7 +9,8 @@
 [![Version: 1.1.12](https://img.shields.io/badge/version-1.1.12-ffad82)](CHANGELOG.md)
 [![Open Source](https://img.shields.io/badge/source-open%20on%20GitHub-111827?logo=github)](https://github.com/Liam2037/tingyu-music)
 
-**官网 / 下载：** <https://liam2037.github.io/tingyu-downloads/>  
+**项目官网：** <https://liam2037.github.io/tingyu-music/>  
+**下载安装：** [GitHub Releases · v1.1.12](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.12) · [官网下载页](https://liam2037.github.io/tingyu-downloads/)  
 **QQ 交流群：** **777682935**  
 **当前源码版本：** 1.1.12 · MIT License
 
@@ -189,7 +190,7 @@
 
 > 下面以一个“歌都在家里的飞牛 NAS 上”的用户为例。
 
-1. **安装**：从官网下载 `Tingyu-Music-Setup-1.1.12.exe`（约 175.5 MB），安装到当前用户目录。
+1. **安装**：从 [GitHub Release](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.12) 或官网下载 `Tingyu-Music-Setup-1.1.12.exe`（约 175.5 MB），安装到当前用户目录。
 2. **添加 NAS**：打开侧栏 →「添加NAS音乐」→ 添加来源 → 选「飞牛音乐」→ 填地址 / 账号 / 密码 → 测试并保存 → 选要扫描的文件夹。
 3. **等到封面墙亮起来**：扫描完成后首页就是 22 列海报墙；左上角侧栏可以随时收起。
 4. **滚一滚、缩一缩**：滚轮往下缩到 0.30×，看全 22 列；拖到边缘看别的列；再放大看某张封面。
@@ -348,6 +349,20 @@ flowchart LR
   - 局域网发现设备。
 - 更新的私钥只保存在项目维护者手里；仓库中仅有公钥。`secrets/` 永远不会提交。
 - 源代码里没有统计 / 遥测 SDK；在线封面歌词服务与更新托管是第三方 / 维护者自建静态对象存储。
+
+---
+
+## 下载安装
+
+不想自己构建的话，可以直接下载官方 Windows 安装包体验：
+
+- **GitHub Releases**：[听屿音乐 v1.1.12 · Windows 免费版](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.12) → 附件 `Tingyu-Music-Setup-1.1.12.exe`（184,019,456 字节 / 175.5 MB）
+- **项目官网（GitHub Pages）**：<https://liam2037.github.io/tingyu-music/>
+- **原官网 / 下载页**：<https://liam2037.github.io/tingyu-downloads/>（内容相同）
+- **SHA-256**：`75A49E1748876D152BF93B8BB10684CA988AC26E960E0C74592A34FB23B97F2E`
+- **系统要求**：Windows 10 / 11 x64；当前版本 1.1.12；免费下载，源码 MIT 开源。安装包与官网直链内容相同；应用内「检查更新」另有 Ed25519 签名清单校验。
+
+> 官网的单文件首页 `index.html` 也存放在本仓库根目录（并启用 GitHub Pages 从 `main` 根目录发布）；官网源文件在 `website/landing/`。`index.html` 中脚本、样式、字体与图片均已内嵌。
 
 ---
 
@@ -542,5 +557,5 @@ python website/github_site_build.py   # 生成 website/github_site/index.html（
 - 本项目和 115、飞牛 / fnOS、Electron、FFmpeg、网易云音乐、QQ 音乐、Apple / iTunes 等公司或产品均无从属或背书关系；相关商标归其各自所有者。
 
 > 听屿音乐 · 你的音乐，你的岛。  
-> **官网与下载：** <https://liam2037.github.io/tingyu-downloads/>  
+> **官网与下载：** <https://liam2037.github.io/tingyu-music/> · <https://liam2037.github.io/tingyu-downloads/>  
 > **QQ 群：** 777682935
