@@ -6,13 +6,13 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-74e5c3)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-ff6e88)](https://github.com/Liam2037/tingyu-music)
-[![Version: 1.1.12](https://img.shields.io/badge/version-1.1.12-ffad82)](CHANGELOG.md)
+[![Version: 1.1.15](https://img.shields.io/badge/version-1.1.15-ffad82)](CHANGELOG.md)
 [![Open Source](https://img.shields.io/badge/source-open%20on%20GitHub-111827?logo=github)](https://github.com/Liam2037/tingyu-music)
 
 **项目官网：** <https://liam2037.github.io/tingyu-music/>  
-**下载安装：** [GitHub Releases · v1.1.12](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.12) · [官网下载页](https://liam2037.github.io/tingyu-downloads/)  
+**下载安装：** [GitHub Releases · v1.1.15](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.15) · [官网下载页](https://liam2037.github.io/tingyu-downloads/)  
 **QQ 交流群：** **777682935**  
-**当前源码版本：** 1.1.12 · MIT License
+**当前源码版本：** 1.1.15 · MIT License
 
 ![听屿音乐首页：透明侧栏、22 列海报墙与底部播放栏](docs/screenshots/home.webp)
 
@@ -65,7 +65,7 @@
 
 ## 截图与界面
 
-以下是听屿音乐 **1.1.12** 的真实界面（测试曲库为合成数据；界面在 1.1.12 未改动，截图基于 1.1.11 / 1.1.12 界面）。
+以下是听屿音乐 **1.1.15** 的真实界面（测试曲库为合成数据；深色界面自 1.1.11 保持，1.1.12–1.1.15 主要是换页、性能、内存与窗口白角修复，截图基于 1.1.11 界面）。
 
 | 首页：一面可以漫游的封面墙 | 缩到最小：22 列全览，约 330 张封面 |
 |---|---|
@@ -104,7 +104,7 @@
 
 - **22 列**纵向「封面列车」，相邻列上下方向交替；每一列内部保持线性滚动。
 - **固定节点数**：每列保留两页、每页 22 首，整墙固定 **968 个封面节点**（22 × 2 × 22）。曲库从 300 首增长到 10000 首，DOM 里仍然是这 968 个节点，不会拖垮页面。
-- **循环换页**：一列滚到当前页末尾时，在动画 iteration 的边界把顶部旧页换成下一批歌曲；下一帧在屏幕外用真正的下一页替换，**边界帧与上一帧完全一致**，所以不会看到“突然一跳”或某列闪一下（1.1.12 修复）。
+- **循环换页**：1.1.13 起由单个 `requestAnimationFrame` 主循环计算相位；到边界时在**同一帧**里交换两页并写入新位移，换页前约 15 秒用 `requestIdleCallback` 在屏幕外预建下一页并加载/解码封面。不会看到“突然一跳”或某列闪错封面；1.1.14 更新为 320px 缩略图与更轻的卡片 DOM。
 - **全库覆盖**：全库先做确定性洗牌，再均匀分到 22 列；小曲库使用等间距窗口。所有歌曲都会在不同页面里轮到，300 / 800 / 1000 / 10000 首都通过覆盖测试。
 - **缩放**：滚轮在 **0.30×–1.65×** 之间调整；默认约 0.92×，最小 0.30× 时 22 列全在画面里、约 **330 张封面**同时可见，并且仍然铺满窗口不露黑边。
 - **拖动**：左键 / 右键按住拖动，可以上下左右漫游；拖超过 5px 不会误触播放。窗口大小变化时暂停滚动，结束后继续。
@@ -178,7 +178,7 @@
 
 ### 6. 桌面体验、外观与更新
 
-- **只保留深色**：1.1.11 起删除了外观切换按钮和浅色主题逻辑；没有“切换颜色”的入口。深色玻璃、Mica（Windows 11 22H2+）与深色播放栏就是唯一外观。Windows 10 或非 Mica 环境使用内置的深色缎面背景。
+- **只保留深色**：1.1.11 起删除了外观切换按钮和浅色主题逻辑，1.1.14 清理了残留的浅色主题 CSS 与旧资源；没有“切换颜色”的入口。深色玻璃、Mica（Windows 11 22H2+）与深色播放栏就是唯一外观。Windows 10 或非 Mica 环境使用内置的深色缎面背景。1.1.15 起 Mica 背景铺满整个矩形窗口，不再裁圆角，四个白角消失。
 - **透明悬浮侧栏**：首页时侧栏覆盖在封面墙上，半透明深色玻璃；收起 / 展开只做 transform + opacity，不改变墙宽，不重排滚动列。
 - **原生 Windows 标题栏按钮**：使用 Window Controls Overlay，最小化 / 最大化 / 关闭由系统绘制；窗口最小 720×540。
 - **检查更新**：侧栏底部「检查更新」从官网清单获取最新版本；清单使用 Ed25519 签名并做 SHA-256 校验，安装包地址和签名公钥在 `src/main/update-config.js`。仓库里**不包含**私钥。
@@ -190,7 +190,7 @@
 
 > 下面以一个“歌都在家里的飞牛 NAS 上”的用户为例。
 
-1. **安装**：从 [GitHub Release](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.12) 或官网下载 `Tingyu-Music-Setup-1.1.12.exe`（约 175.5 MB），安装到当前用户目录。
+1. **安装**：从 [GitHub Release](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.15) 或官网下载 `Tingyu-Music-Setup-1.1.15.exe`（约 110.9 MB），安装到当前用户目录。
 2. **添加 NAS**：打开侧栏 →「添加NAS音乐」→ 添加来源 → 选「飞牛音乐」→ 填地址 / 账号 / 密码 → 测试并保存 → 选要扫描的文件夹。
 3. **等到封面墙亮起来**：扫描完成后首页就是 22 列海报墙；左上角侧栏可以随时收起。
 4. **滚一滚、缩一缩**：滚轮往下缩到 0.30×，看全 22 列；拖到边缘看别的列；再放大看某张封面。
@@ -310,9 +310,9 @@ flowchart LR
 听屿的做法：
 
 1. 先对全库做确定性洗牌，让每个位置稳定、歌曲分布均匀；
-2. 每列只保留 **两页 × 22 首**；用 CSS 动画从 0 到 -50%（或反向）滚动；
-3. 动画到 `iteration` 边界时，将「刚结束的旧页」换成新的下一批歌曲；
-4. 1.1.12 在这个边界的**同一帧**先放两页相同的正在显示的节点（克隆），下一帧才在屏幕外换成真正的下一页，这样无论浏览器怎样合成边界帧，屏幕上都没有区别；
+2. 每列只保留 **两页 × 22 首**；由单个 `requestAnimationFrame` 主循环计算相位并写入 transform（不再用 CSS animation）；
+3. 到点前约 15 秒用 `requestIdleCallback` 在屏幕外预建下一页并加载/解码封面；同持续时间的列把起始相位错开约 0.35 秒；
+4. 到边界时在**同一个 rAF 帧**里交换两页并写入新位移，页面与位移在同一次提交里更新；1.1.14 改用 320px 缩略图与更轻的卡片 DOM；1.1.15 修复窗口四个白角；
 5. 新页立即做封面水合；墙容器提前预载四周图片；缩放与拖拽只改变整个墙面的 transform，而不重排 DOM。
 
 详见：`src/renderer/js/app.js` 中 `posterWallShuffle` / `wallColumnQueues` / `advanceWallPage` / `applyWallView` 等函数，以及 `src/renderer/js/covers.js`。  
@@ -356,11 +356,11 @@ flowchart LR
 
 不想自己构建的话，可以直接下载官方 Windows 安装包体验：
 
-- **GitHub Releases**：[听屿音乐 v1.1.12 · Windows 免费版](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.12) → 附件 `Tingyu-Music-Setup-1.1.12.exe`（184,019,456 字节 / 175.5 MB）
+- **GitHub Releases**：[听屿音乐 v1.1.15 · Windows 免费版](https://github.com/Liam2037/tingyu-music/releases/tag/v1.1.15) → 附件 `Tingyu-Music-Setup-1.1.15.exe`（116,298,240 字节 / 110.9 MB）
 - **项目官网（GitHub Pages）**：<https://liam2037.github.io/tingyu-music/>
 - **原官网 / 下载页**：<https://liam2037.github.io/tingyu-downloads/>（内容相同）
-- **SHA-256**：`75A49E1748876D152BF93B8BB10684CA988AC26E960E0C74592A34FB23B97F2E`
-- **系统要求**：Windows 10 / 11 x64；当前版本 1.1.12；免费下载，源码 MIT 开源。安装包与官网直链内容相同；应用内「检查更新」另有 Ed25519 签名清单校验。
+- **SHA-256**：`F6626453861204304165A2507A4D2EE6CED42017C12ADCB09C7840721DEB471E`
+- **系统要求**：Windows 10 / 11 x64；当前版本 1.1.15；免费下载，源码 MIT 开源。安装包与官网直链内容相同；应用内「检查更新」另有 Ed25519 签名清单校验。
 
 > 官网的单文件首页 `index.html` 也存放在本仓库根目录（并启用 GitHub Pages 从 `main` 根目录发布）；官网源文件在 `website/landing/`。`index.html` 中脚本、样式、字体与图片均已内嵌。
 
@@ -504,7 +504,7 @@ python website/github_site_build.py   # 生成 website/github_site/index.html（
 这是当前项目范围：Electron 桌面版、Windows 10 / 11 x64。没有 Android / iOS / macOS 版本。项目早期曾探索过 Android，现已移除。
 
 **Q：为什么界面只有深色？**  
-1.1.11 起只保留深色外观并移除了切换按钮；这是当前设计决定。源码中仍保留一部分供旧主题使用的 CSS 变量，但运行时固定 `data-theme="dark"`。
+1.1.11 起只保留深色外观并移除了切换按钮；这是当前设计决定。1.1.14 清理了浅色主题的旧 CSS 和遗留资源，只保留深色变量，运行时固定 `data-theme="dark"`。
 
 **Q：为什么 115 网盘有时登录失败 / 失效？**  
 115 接入是社区 `115pan-node` 的非官方网页接口实现，不是官方开放平台；115 的接口、风控和登录状态变化可能导致失效。请更新到最新源码或等待适配。
@@ -522,7 +522,7 @@ python website/github_site_build.py   # 生成 website/github_site/index.html（
 
 ## 当前状态与已知限制
 
-- **版本**：1.1.12（2026-12-18），Windows 10 / 11 x64。
+- **版本**：1.1.15（2026-12-18），Windows 10 / 11 x64。
 - **开发阶段**：个人项目持续迭代中；功能以 `CHANGELOG.md` 为准。
 - 没有移动端 / macOS 版。
 - 没有内置在线曲库；需要自备音乐来源。
