@@ -8,14 +8,14 @@
  * 然后运行 promo/github_site_build.py，重新上传 github_site/index.html 与 og-cover.jpg 到 GitHub 仓库根目录。
  */
 window.TINGYU_CONFIG = {
-  version: "1.1.12",
-  fileName: "Tingyu-Music-Setup-1.1.12.exe",
-  fileSizeLabel: "175.5 MB",
-  sha256: "75A49E1748876D152BF93B8BB10684CA988AC26E960E0C74592A34FB23B97F2E",
+  version: "1.1.15",
+  fileName: "Tingyu-Music-Setup-1.1.15.exe",
+  fileSizeLabel: "110.9 MB",
+  sha256: "F6626453861204304165A2507A4D2EE6CED42017C12ADCB09C7840721DEB471E",
 
   primary: {
     label: "官方直链",
-    url: "https://tingyu-music-update-1256742646.cos.ap-guangzhou.myqcloud.com/tingyu/Tingyu-Music-Setup-1.1.12.exe"
+    url: "https://tingyu-music-update-1256742646.cos.ap-guangzhou.myqcloud.com/tingyu/Tingyu-Music-Setup-1.1.15.exe"
   },
 
   mirror: {
