@@ -85,10 +85,11 @@ SHA-256：`F7AA9225A6A8E57EF7AED5133F3C0938CFEA1C218A8E4AFDBA718F71D7AAD38A`
 | `docs/screenshots/21-poster-theater-library.png` | 添加照片面板实拍 |
 | `docs/screenshots/22-sound-panel.png` | 1.2.1 声音面板实拍 |
 
-发布提醒：
+发布结果（2026-12-18 晚，已上线）：
 
-- 云更新源（腾讯云 COS）和 GitHub 仓库需要上传新文件后才会对外生效：先上传 `Tingyu-Music-Setup-1.2.1.exe`，再用 `release/latest.json` 覆盖 `tingyu/latest.json`；GitHub Pages 需覆盖上传 `promo/github_site/index.html` 与 `promo/github_site/og-cover.jpg`。
-- 当前构建环境没有 COS/GitHub 写入凭据，因此本记录只声称**本地构建与本地验证通过**；请在正式上线后按部署说明核对公网版本、下载文件哈希与页面内容。
+- **腾讯云 COS 更新源**：`tingyu/Tingyu-Music-Setup-1.2.1.exe` 与签名 `tingyu/latest.json` 已上传（先安装包、后清单）。公网拉取 `latest.json`：version=1.2.1、size=117,674,496、sha256=`f7aa9225…d7aad38a`，与本地清单逐字段一致；从公网下载安装包实测 117,674,496 字节，SHA-256 为 `F7AA9225A6A8E57EF7AED5133F3C0938CFEA1C218A8E4AFDBA718F71D7AAD38A`，与发布值一致。
+- **下载官网页（tingyu-downloads GitHub Pages）**：仓库 `Liam2037/tingyu-downloads` 的 `main` 已提交最新单文件 `index.html` 与 `og-cover.jpg`（提交 `ab2a16c3…`、`e7060639…`）。公网 `https://liam2037.github.io/tingyu-downloads/` 拉取到 2,541,828 字节的新页面：含 1.2.1、下载哈希、36 张经典封面状态文案，不含旧 `22 列封面列车` / `一眼七列` 文案与旧渐变封面图；站点已刷新。
+- **主仓库与另一个官网（tingyu-music）**：`Liam2037/tingyu-music` 已提交 1.2.1 的根 `index.html`（同一份 2,541,828 字节单文件官网）、`README.md`、`og-cover.jpg`、`package.json`、`package-lock.json`、`docs/RELEASE-NOTES-1.2.1.md`、四张新截图/动图、3 个新 E2E 脚本、封面构建脚本与来源清单、`src/renderer` 的新入口/JS/CSS、36 张 `src/renderer/assets/posters/`、`website/landing` 的新源码与 36 张封面素材及 `website/github_site_build.py`。公网 `https://liam2037.github.io/tingyu-music/` 与下载官网返回同一份 2,541,828 字节最新页面：含新功能卡文案“就是会动的唱片墙”与整屏展示文案“全是旧时光”，旧的“22 列封面列车”“一眼七列”及旧 `zoom.webp` 均已消失，三处动态经典封面墙（首屏/功能卡/整屏展示区）都在动。
 
 ## 素材与版权说明
 
