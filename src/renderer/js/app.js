@@ -5,6 +5,8 @@
   const I = window.AriaIcons;
   const U = window.AriaUtils;
   const C = window.AriaCovers;
+  const AudioCore = window.AriaAudioCore;
+  const PosterWall = window.TingyuPosterWall;
   const { esc, fmtDuration, fmtLongDuration, fmtBytes, fmtCount, clamp } = U;
   const ICON = (name, size = 20, cls = '') => I.render(name, size, cls);
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -17,6 +19,7 @@
   const NP_QUEUE_LIMIT = 80;
   // 作者联系方式（显示在侧栏底部版本号上方，纯展示）。
   const QQ_GROUP_NUMBER = '777682935';
+  const SOUND_STORAGE_KEY = 'aria.sound.v1';
   let homeViewCache = null;
 
   const S = {
@@ -26,6 +29,7 @@
     servers: [],
     tracks: [],
     favorites: [],
+    customPosters: [],
     favoriteSet: new Set(),
     tracksById: new Map(),
     albums: [],
@@ -58,12 +62,23 @@
     prefetching: new Set(),
     update: null,
     updateReadyPromptedFor: '',
+    sound: AudioCore.normalizeSoundSettings(readStoredSoundSettings()),
+    loudness: {
+      entries: {}, scanning: false, progress: null, error: null,
+      totalTracks: 0, completeTracks: 0, totalAlbums: 0, completeAlbums: 0,
+      targetLufs: AudioCore.LOUDNESS_TARGET_LUFS,
+    },
+    loudnessAutoScanTried: false,
   };
 
   let P = null;
   let started = false;
   let searchRenderScheduled = false;
   let progressTimer = null;
+
+  function readStoredSoundSettings() {
+    try { return JSON.parse(localStorage.getItem(SOUND_STORAGE_KEY) || 'null'); } catch { return null; }
+  }
 
   /* ------------------------------------------------------------------ */
   /* Generic helpers                                                     */
@@ -390,37 +405,61 @@
   function rebuildDerived() {
     const albumMap = new Map();
     const artistMap = new Map();
+    const albumArtistCounts = new Map();
     S.tracksById = new Map(S.tracks.map((track) => [track.id, track]));
     S.favoriteSet = new Set(S.favorites);
     for (const track of S.tracks) {
       const akey = U.albumKey(track);
+      const trackAlbumArtist = U.albumArtistOf(track);
       let album = albumMap.get(akey);
       if (!album) {
         album = {
-          key: akey, title: track.album || '未知专辑', artist: track.artist || '未知艺术家',
+          key: akey, title: track.album || '未知专辑', artist: trackAlbumArtist,
           year: track.year || null, tracks: [], addedAt: 0, coverTrack: null,
           duration: 0, artists: new Set(),
         };
         albumMap.set(akey, album);
+        albumArtistCounts.set(akey, new Map());
       }
       album.tracks.push(track);
       album.addedAt = Math.max(album.addedAt, Number(track.addedAt) || 0);
       if (!album.year && track.year) album.year = track.year;
       if (!album.coverTrack || (!album.coverTrack.cover && track.cover)) album.coverTrack = track;
-      const artistName = track.artist || '未知艺术家';
-      let artist = artistMap.get(artistName);
-      if (!artist) {
-        artist = { name: artistName, tracks: [], albums: new Set(), addedAt: 0, coverTrack: null, duration: 0 };
-        artistMap.set(artistName, artist);
+      const counts = albumArtistCounts.get(akey);
+      const rawAlbumArtist = String(track.albumArtist || '').replace(/\s+/g, ' ').trim();
+      const trackArtist = String(track.artist || '').replace(/\s+/g, ' ').trim();
+      const explicitAlbumArtist = rawAlbumArtist && !U.isUnknownArtistCredit(rawAlbumArtist) && rawAlbumArtist !== trackArtist
+        ? rawAlbumArtist : '';
+      if (explicitAlbumArtist) counts.set(explicitAlbumArtist, (counts.get(explicitAlbumArtist) || 0) + 1);
+      const artistNames = U.trackArtistNames(track);
+      if (!explicitAlbumArtist) {
+        for (const artistName of artistNames) counts.set(artistName, (counts.get(artistName) || 0) + 1);
       }
-      artist.tracks.push(track);
-      artist.albums.add(akey);
-      artist.addedAt = Math.max(artist.addedAt, Number(track.addedAt) || 0);
-      if (!artist.coverTrack || (!artist.coverTrack.cover && track.cover)) artist.coverTrack = track;
+      for (const artistName of artistNames) {
+        let artist = artistMap.get(artistName);
+        if (!artist) {
+          artist = { name: artistName, tracks: [], albums: new Set(), addedAt: 0, coverTrack: null, duration: 0 };
+          artistMap.set(artistName, artist);
+        }
+        artist.tracks.push(track);
+        artist.albums.add(akey);
+        artist.addedAt = Math.max(artist.addedAt, Number(track.addedAt) || 0);
+        if (!artist.coverTrack || (!artist.coverTrack.cover && track.cover)) artist.coverTrack = track;
+        album.artists.add(artistName);
+      }
     }
     for (const album of albumMap.values()) {
       album.tracks.sort(albumTrackOrder);
       album.duration = sumDuration(album.tracks);
+      // A fnOS album shares one album GUID across solo and duet tracks, so
+      // show the artist credited most often on its tracks (or the explicit
+      // album artist used by tagged local/SMB/WebDAV files).
+      let bestArtist = album.artist;
+      let bestCount = -1;
+      for (const [name, count] of albumArtistCounts.get(album.key) || []) {
+        if (count > bestCount) { bestArtist = name; bestCount = count; }
+      }
+      album.artist = bestArtist;
     }
     for (const artist of artistMap.values()) {
       artist.tracks.sort((a, b) => compareText(a.album, b.album) || albumTrackOrder(a, b));
@@ -520,6 +559,7 @@
         <div class="welcome-actions">
           <button class="btn accent" data-action="add-server">${ICON('plus', 17)} 连接我的 NAS</button>
           <button class="btn glass" data-action="quick-discover">${ICON('wifi', 17)} 搜索局域网设备</button>
+          <button class="btn glass poster-add-btn" type="button" data-action="open-poster-wall" title="添加你自己的照片，作为首页开场海报">${ICON('image', 17)} 添加海报照片</button>
         </div>
         <div class="format-chips"><span class="format-chip">FLAC</span><span class="format-chip">DSD · DSF / DFF</span><span class="format-chip">APE</span><span class="format-chip">WavPack</span><span class="format-chip">ALAC</span><span class="format-chip">WAV · AIFF</span><span class="format-chip">+ 更多</span></div>
       </div>
@@ -551,9 +591,149 @@
       <div class="page-actions">
         <button class="btn accent" data-action="server-open" data-id="${server.id}">${ICON(isFnos ? 'refresh' : 'folderPlus', 17)} ${isFnos ? '同步飞牛音乐资料库' : '选择音乐文件夹'}</button>
         <button class="btn" data-action="add-server">${ICON('plus', 16)} 连接其他 NAS</button>
+        <button class="btn glass poster-add-btn" type="button" data-action="open-poster-wall">${ICON('image', 16)} 添加海报照片</button>
       </div>
       <div class="welcome-formats"><span class="format-chip">FLAC</span><span class="format-chip">DSD</span><span class="format-chip">APE</span><span class="format-chip">WavPack</span><span class="format-chip">ALAC</span><span class="format-chip">AIFF</span><span class="format-chip">WAV</span><span class="format-chip">MP3 · AAC · OGG</span></div>
     </section>`;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Dynamic poster backdrop for the empty library                       */
+  /* ------------------------------------------------------------------ */
+
+  function defaultPosterCount() {
+    return PosterWall?.DEFAULT_POSTERS?.length || 24;
+  }
+
+  function activeBackdropPosters() {
+    if (!PosterWall) return [];
+    return S.customPosters.length ? [...S.customPosters, ...PosterWall.defaults()] : PosterWall.defaults();
+  }
+
+  function renderBackdropPosterWall() {
+    const root = $('#poster-backdrop');
+    if (!root || !PosterWall) return;
+    PosterWall.renderWall(root, activeBackdropPosters(), { columns: 10, perColumn: 5, duration: 88 });
+  }
+
+  function posterLibraryModalHtml() {
+    const custom = Array.isArray(S.customPosters) ? S.customPosters : [];
+    const customGrid = custom.length ? `<div class="poster-library-mine">
+        <div class="poster-library-section-head"><span>我的照片 · ${custom.length} / ${PosterWall?.MAX_CUSTOM || 12}</span><button class="btn small ghost" type="button" data-action="poster-clear">恢复默认海报</button></div>
+        <div class="poster-library-grid">${custom.map((photo) => `<div class="poster-library-item">
+          <img src="${esc(photo.src)}" alt="${esc(photo.title || '我的海报')}" draggable="false">
+          <span class="poster-library-item-name">${esc(photo.title || '我的海报')}</span>
+          <button class="poster-library-remove" type="button" data-action="poster-remove" data-id="${esc(photo.id)}" aria-label="移除 ${esc(photo.title || '这张照片')}" title="移除这张照片">${ICON('x', 12)}</button>
+        </div>`).join('')}</div>
+      </div>` : '';
+    return `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal poster-library-modal" role="dialog" aria-modal="true" aria-labelledby="poster-library-title">
+      <div class="modal-head">
+        <div class="modal-head-main">
+          <div class="modal-eyebrow">POSTER WALL · 动态海报背景</div>
+          <h2 class="modal-title" id="poster-library-title">把开场海报，换成你的照片</h2>
+          <p class="modal-desc">首页还没加载音乐时，这些海报会在整个背景里缓缓流动。内置 ${defaultPosterCount()} 张 1980–90 年代华语经典唱片封面，也可以换成你的演出、旅行或喜欢的照片。</p>
+        </div>
+        <button class="icon-btn modal-close" type="button" data-action="close-modal" aria-label="关闭" title="关闭">${ICON('x', 20)}</button>
+      </div>
+      <div class="poster-library-body">
+        <div class="poster-library-preview">
+          <div class="poster-library-mini" id="poster-library-mini" aria-hidden="true"></div>
+          <div class="poster-library-preview-copy">
+            <span class="poster-library-kicker">${custom.length ? '你的照片已加入海报墙' : '正在使用经典唱片封面'}</span>
+            <strong>${custom.length ? `我的海报 · ${custom.length} 张` : `华语经典封面 · ${defaultPosterCount()} 张`}</strong>
+            <p>${custom.length ? '这些照片只保存在这台电脑，会和内置经典封面一起在背景里竖向缓缓流动。移除全部照片后恢复完整的内置唱片墙。' : '不需要连接 NAS。邓丽君、罗大佑、王菲、张学友、崔健、Beyond……打开软件就能看到这些 80、90 年代的华语唱片封面在身后流动。'}</p>
+            <div class="poster-library-facts"><span>${ICON('sparkles', 12)} 动态循环</span><span>${ICON('check', 12)} 只存本机</span><span>${ICON('image', 12)} 最多 ${PosterWall?.MAX_CUSTOM || 12} 张</span></div>
+          </div>
+        </div>
+        <button class="poster-dropzone" id="poster-dropzone" type="button" data-action="choose-poster-files" aria-label="从电脑选择海报照片">
+          <span class="poster-dropzone-icon">${ICON('plus', 22)}</span>
+          <span class="poster-dropzone-copy"><strong>从电脑添加照片</strong><small>点击选择，或把 JPG / PNG / WebP 拖到这里 · 单张不超过 30 MB</small></span>
+          ${ICON('image', 25)}
+        </button>
+        <input id="poster-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden>
+        ${customGrid}
+        ${custom.length ? '' : `<p class="poster-library-hint">${ICON('info', 14)} 还没有添加自己的照片；点上面的按钮挑选几张，保存后背景会立刻换成它们。</p>`}
+      </div>
+      <div class="modal-foot"><span class="foot-note">自己的照片只保存在这台电脑，不会上传云端、NAS 或改动原图；内置封面版权归原唱片公司及权利人所有，仅作展示。</span><button class="btn accent" type="button" data-action="close-modal">完成</button></div>
+    </div></div>`;
+  }
+
+  function syncPosterLibraryPreview() {
+    const host = $('#poster-library-mini');
+    if (!host || !PosterWall) return;
+    PosterWall.renderWall(host, activeBackdropPosters(), { columns: 3, perColumn: 4, compact: true, duration: 48 });
+  }
+
+  function openPosterLibrary() {
+    closePopover();
+    S.modal = { type: 'poster-library' };
+    renderModal();
+  }
+
+  async function handlePosterFiles(fileList) {
+    if (!PosterWall) return;
+    if ($('#poster-dropzone')?.classList.contains('is-busy')) return;
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const maxCustom = PosterWall.MAX_CUSTOM || 12;
+    if ((S.customPosters?.length || 0) >= maxCustom) {
+      toast(`最多保存 ${maxCustom} 张海报照片，可以先移除几张再添加。`, 'info', 4200);
+      return;
+    }
+    const zone = $('#poster-dropzone');
+    if (zone) {
+      zone.classList.add('is-busy');
+      zone.disabled = true;
+      const title = zone.querySelector('strong');
+      if (title) title.textContent = '正在整理照片…';
+    }
+    try {
+      const result = await PosterWall.addFiles(files, S.customPosters || []);
+      if (result.added.length) {
+        S.customPosters = await PosterWall.saveCustom(result.photos);
+        renderBackdropPosterWall();
+        if (S.modal?.type === 'poster-library') renderModal();
+        const skipped = result.skipped.length ? `，另 ${result.skipped.length} 张未添加（${result.skipped[0].reason}）` : '';
+        toast(`已添加 ${result.added.length} 张海报照片${skipped}`, result.skipped.length ? 'info' : 'success', 4800);
+      } else if (result.skipped.length) {
+        toast(`未添加照片：${result.skipped[0].reason || '文件无法读取'}`, 'error', 4800);
+      }
+    } catch (error) {
+      toast(error?.message || '添加照片失败，请稍后再试。', 'error', 4800);
+    } finally {
+      const currentZone = $('#poster-dropzone');
+      if (currentZone?.disabled) {
+        currentZone.disabled = false;
+        currentZone.classList.remove('is-busy');
+        const title = currentZone.querySelector('strong');
+        if (title) title.textContent = '从电脑添加照片';
+      }
+    }
+  }
+
+  async function removePosterPhoto(id) {
+    if (!PosterWall || !id) return;
+    const next = (S.customPosters || []).filter((photo) => photo.id !== id);
+    try {
+      S.customPosters = await PosterWall.saveCustom(next);
+      renderBackdropPosterWall();
+      if (S.modal?.type === 'poster-library') renderModal();
+      toast(S.customPosters.length ? '已移除这张照片。' : '已移除全部自定义照片，恢复内置海报。', 'info', 2800);
+    } catch (error) {
+      toast(error?.message || '移除照片失败，请稍后再试。', 'error', 4200);
+    }
+  }
+
+  async function clearPosterPhotos() {
+    if (!PosterWall || !(S.customPosters || []).length) return;
+    try {
+      S.customPosters = await PosterWall.saveCustom([]);
+      renderBackdropPosterWall();
+      if (S.modal?.type === 'poster-library') renderModal();
+      toast('已恢复内置动态海报。', 'success', 2800);
+    } catch (error) {
+      toast(error?.message || '恢复内置海报失败，请稍后再试。', 'error', 4200);
+    }
   }
 
   // Kugou Wave-inspired album wall: six narrow columns of varied-height covers.
@@ -1288,6 +1468,12 @@
     return S.view === 'home' && !S.query.trim() && Boolean(S.servers?.length) && Boolean(S.tracks?.length);
   }
 
+  function isTheaterStage() {
+    if (S.tracks.length || S.query.trim() || S.view === 'settings') return false;
+    if (!S.servers.length) return true;
+    return ['home', 'library', 'albums', 'artists'].includes(S.view);
+  }
+
   function updateTopbar() {
     const meta = topbarMeta();
     const eyebrow = $('#topbar-eyebrow');
@@ -1314,6 +1500,10 @@
         resetPlayerAutoHide();
         resetSidebarAutoHide();
       }
+    }
+    const theater = isTheaterStage();
+    if (theater !== document.body.classList.contains('theater-empty')) {
+      document.body.classList.toggle('theater-empty', theater);
     }
   }
 
@@ -1348,6 +1538,8 @@
   function mountTopbar() {
     $('#topbar').innerHTML = `<div class="topbar-titles"><div class="topbar-eyebrow" id="topbar-eyebrow">TINGYU MUSIC</div><div class="topbar-title" id="topbar-title">现在就听</div></div>
       <div class="topbar-actions">
+        <button class="icon-btn poster-wall-shortcut" type="button" data-action="open-poster-wall" aria-label="动态海报墙：添加照片" title="动态海报墙 · 添加照片">${ICON('image', 18)}</button>
+        <button class="icon-btn topbar-sound-shortcut" type="button" data-action="open-sound" aria-label="声音设置" title="声音 · 均衡器与响度平衡">${ICON('sliders', 18)}</button>
         <button class="icon-btn update-shortcut" id="update-shortcut" type="button" data-action="check-update" aria-label="检查更新" title="检查更新" hidden></button>
       </div>`;
   }
@@ -1627,7 +1819,7 @@
       </div>
       <div class="side-scroll">
         <nav class="nav-group" aria-label="主要导航">${navigationItem('home', 'home', '首页')}${navigationItem('library', 'music', '歌曲', fmtCount(S.tracks.length))}${navigationItem('albums', 'album', '专辑', fmtCount(S.albums.length))}${navigationItem('artists', 'artists', '艺术家', fmtCount(S.artists.length))}</nav>
-        <div class="nav-group"><div class="nav-label sidebar-my-music-head"><span>我的音乐</span></div>${navigationItem('favorites', 'heart', '我喜欢的音乐', fmtCount(S.favorites.length))}${navigationItem('queue', 'queue', '播放队列', fmtCount(P?.queue.length || 0))}<button class="nav-item roam-nav" data-action="roam" title="随机漫游全部音乐（列表循环）"><span class="nav-icon">${ICON('shuffle', 19)}</span><span class="nav-label-text">音乐漫游</span><span class="count">随机</span></button>${S.capabilities.localFolder ? `<button class="nav-item add-local-nav" type="button" data-action="add-local-music" title="从本机选择音乐文件夹"><span class="nav-icon">${ICON('folderPlus', 19)}</span><span class="nav-label-text">添加本地音乐</span></button>` : ''}<button class="nav-item add-nas-nav topbar-add" type="button" data-action="manage-sources" data-kind="nas" title="NAS 音乐来源：查看、添加或删除"><span class="nav-icon">${ICON('server', 19)}</span><span class="nav-label-text">添加NAS音乐</span></button>${S.capabilities.localFolder ? `<button class="nav-item add-netdisk-nav" type="button" data-action="manage-sources" data-kind="netdisk" title="网盘音乐来源：查看、添加或删除"><span class="nav-icon">${ICON('link', 19)}</span><span class="nav-label-text">添加网盘音乐</span></button><button class="nav-item scan-meta-nav" type="button" data-action="open-metadata-scan" title="扫描缺少的封面和歌词"><span class="nav-icon">${ICON('sparkles', 19)}</span><span class="nav-label-text">扫描封面歌词</span></button>` : ''}</div>
+        <div class="nav-group"><div class="nav-label sidebar-my-music-head"><span>我的音乐</span></div>${navigationItem('favorites', 'heart', '我喜欢的音乐', fmtCount(S.favorites.length))}${navigationItem('queue', 'queue', '播放队列', fmtCount(P?.queue.length || 0))}<button class="nav-item sound-nav" type="button" data-action="open-sound" title="声音：均衡器、响度平衡与无缝播放"><span class="nav-icon">${ICON('sliders', 19)}</span><span class="nav-label-text">声音</span><span class="count" data-sound-nav-badge>${S.sound.eq.enabled || S.sound.loudness.mode !== 'off' ? '已调整' : '原声'}</span></button><button class="nav-item roam-nav" data-action="roam" title="随机漫游全部音乐（列表循环）"><span class="nav-icon">${ICON('shuffle', 19)}</span><span class="nav-label-text">音乐漫游</span><span class="count">随机</span></button>${S.capabilities.localFolder ? `<button class="nav-item add-local-nav" type="button" data-action="add-local-music" title="从本机选择音乐文件夹"><span class="nav-icon">${ICON('folderPlus', 19)}</span><span class="nav-label-text">添加本地音乐</span></button>` : ''}<button class="nav-item add-nas-nav topbar-add" type="button" data-action="manage-sources" data-kind="nas" title="NAS 音乐来源：查看、添加或删除"><span class="nav-icon">${ICON('server', 19)}</span><span class="nav-label-text">添加NAS音乐</span></button>${S.capabilities.localFolder ? `<button class="nav-item add-netdisk-nav" type="button" data-action="manage-sources" data-kind="netdisk" title="网盘音乐来源：查看、添加或删除"><span class="nav-icon">${ICON('link', 19)}</span><span class="nav-label-text">添加网盘音乐</span></button><button class="nav-item scan-meta-nav" type="button" data-action="open-metadata-scan" title="扫描缺少的封面、歌词，并自动整理歌手和专辑"><span class="nav-icon">${ICON('sparkles', 19)}</span><span class="nav-label-text">扫描封面歌词</span></button>` : ''}</div>
         <div class="sidebar-bottom">
           <button class="sidebar-contact sidebar-qqgroup" type="button" data-action="join-qq-group" title="点击直接打开 QQ，加入听屿音乐 QQ 群 ${QQ_GROUP_NUMBER}" aria-label="加入听屿音乐 QQ 群 ${QQ_GROUP_NUMBER}">
             <span class="sidebar-contact-label">QQ群</span>
@@ -1811,6 +2003,7 @@
           <input class="aria-slider volume-slider" data-volume type="range" min="0" max="100" step="1" value="${Math.round((P.volume || 0) * 100)}" aria-label="音量">
           <span class="pb-volume-value" data-volume-label>${Math.round((P.volume || 0) * 100)}%</span>
         </div>
+        <button class="icon-btn pb-sound-btn" data-action="open-sound" title="声音 · 均衡器与响度平衡" aria-label="声音设置">${ICON('sliders', 18)}</button>
         <button class="icon-btn" data-action="open-lyrics" title="歌词" aria-label="打开歌词">${ICON('list', 18)}</button>
         <button class="icon-btn expand-btn" data-action="expand-player" title="打开正在播放" aria-label="打开正在播放">${ICON('chevronUp', 18)}</button>
       </div>
@@ -2031,12 +2224,13 @@
       <div class="np-shell">
         <div class="np-topbar">
           <button class="np-icon-btn" data-action="close-now-playing" aria-label="收起正在播放" title="收起">${ICON('chevronDown', 21)}</button>
-          <div class="np-title">正在播放<span>${sourceLabel} · 原声播放</span></div>
+          <div class="np-title">正在播放<span>${sourceLabel} · <span data-sound-state>${esc(soundStateLabel())}</span></span></div>
           <div class="np-top-actions">
             <div class="np-view-switch" role="group" aria-label="封面或歌词">
               <button class="np-switch ${S.lyricsOpen ? '' : 'is-active'}" type="button" data-action="show-cover" aria-pressed="${!S.lyricsOpen}">封面</button>
               <button class="np-switch ${S.lyricsOpen ? 'is-active' : ''}" type="button" data-action="show-lyrics" aria-pressed="${S.lyricsOpen}">歌词</button>
             </div>
+            <button class="np-icon-btn" data-action="open-sound" aria-label="声音设置" title="声音 · 均衡器与响度平衡">${ICON('sliders', 20)}</button>
             <button class="np-icon-btn" data-action="toggle-np-queue" aria-label="播放队列" title="播放队列">${ICON('queue', 20)}</button>
           </div>
         </div>
@@ -2128,6 +2322,7 @@
       for (const el of $$('[data-spec-label]')) if (el.textContent !== spec) el.textContent = spec;
     }
     syncProgressUI();
+    syncSoundBadges();
     document.title = track && ['playing', 'paused', 'loading'].includes(state.status) ? `${track.title} — ${track.artist} · 听屿` : '听屿音乐';
   }
 
@@ -2312,19 +2507,338 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Sound: equalizer, loudness balance, seamless playback               */
+  /* ------------------------------------------------------------------ */
+
+  function persistSoundSettings() {
+    try { localStorage.setItem(SOUND_STORAGE_KEY, JSON.stringify(S.sound)); } catch { /* best effort */ }
+  }
+
+  function applySoundSettings({ persist = false } = {}) {
+    S.sound = AudioCore.normalizeSoundSettings(S.sound);
+    if (persist) persistSoundSettings();
+    if (P?.setSoundSettings) P.setSoundSettings(S.sound);
+    syncSoundBadges();
+  }
+
+  function signedDb(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '0.0';
+    const rounded = Math.round(n * 10) / 10;
+    return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}`;
+  }
+
+  function soundStateLabel() {
+    const bits = [];
+    if (S.sound.eq.enabled) bits.push('均衡器');
+    if (S.sound.loudness.mode === 'track') bits.push('音轨响度');
+    else if (S.sound.loudness.mode === 'album') bits.push('专辑响度');
+    return bits.length ? bits.join(' · ') : '原声播放';
+  }
+
+  function syncSoundBadges() {
+    if (!S.sound) return;
+    const active = Boolean(S.sound.eq.enabled || S.sound.loudness.mode !== 'off');
+    for (const button of $$('[data-action="open-sound"]')) {
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-label', active ? `声音设置，当前${soundStateLabel()}` : '声音设置，当前原声');
+      button.title = active ? `声音：${soundStateLabel()}` : '声音 · 均衡器与响度平衡';
+    }
+    for (const el of $$('[data-sound-state]')) el.textContent = soundStateLabel();
+    const configured = Boolean(S.sound.eq.enabled || S.sound.loudness.mode !== 'off');
+    for (const el of $$('[data-sound-nav-badge]')) el.textContent = configured ? '已调整' : '原声';
+  }
+
+  function normalizeLoudnessState(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const asCount = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0);
+    return {
+      entries: src.entries && typeof src.entries === 'object' ? src.entries : {},
+      scanning: Boolean(src.scanning),
+      progress: src.progress && typeof src.progress === 'object' ? src.progress : null,
+      error: typeof src.error === 'string' && src.error ? src.error : null,
+      totalTracks: asCount(src.totalTracks),
+      completeTracks: asCount(src.completeTracks),
+      totalAlbums: asCount(src.totalAlbums),
+      completeAlbums: asCount(src.completeAlbums),
+      targetLufs: Number.isFinite(Number(src.targetLufs)) ? Number(src.targetLufs) : AudioCore.LOUDNESS_TARGET_LUFS,
+    };
+  }
+
+  function applyLoudnessProgress(raw) {
+    if (!raw || typeof raw !== 'object') return;
+    const src = raw;
+    const asCount = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0);
+    S.loudness = {
+      ...S.loudness,
+      scanning: Boolean(src.scanning),
+      progress: src.progress && typeof src.progress === 'object' ? src.progress : null,
+      error: typeof src.error === 'string' && src.error ? src.error : null,
+      totalTracks: asCount(src.totalTracks), completeTracks: asCount(src.completeTracks),
+      totalAlbums: asCount(src.totalAlbums), completeAlbums: asCount(src.completeAlbums),
+    };
+    refreshSoundModalDynamic();
+  }
+
+  function applyLoudnessFull(raw) {
+    const next = normalizeLoudnessState(raw);
+    S.loudness = next;
+    if (P?.setGainTable) P.setGainTable(S.loudness.entries);
+    refreshSoundModalDynamic();
+  }
+
+  async function refreshLoudnessFromHost() {
+    try {
+      const state = await H.invoke('loudness.state');
+      if (state) applyLoudnessFull(state);
+      // A library scan may add new tracks. Let the auto-analysis run once for
+      // the newly missing items, without looping after a user cancellation.
+      if (loudnessNeedsAnalysis() && !S.loudness.scanning) S.loudnessAutoScanTried = false;
+      maybeAutoLoudnessScan();
+    } catch { /* an older host without loudness features simply keeps the panel empty */ }
+  }
+
+  function loudnessMissingCount(mode = S.sound.loudness.mode) {
+    if (mode === 'track') return Math.max(0, S.loudness.totalTracks - S.loudness.completeTracks);
+    if (mode === 'album') return Math.max(0, S.loudness.totalAlbums - S.loudness.completeAlbums);
+    return Math.max(
+      Math.max(0, S.loudness.totalTracks - S.loudness.completeTracks),
+      Math.max(0, S.loudness.totalAlbums - S.loudness.completeAlbums),
+    );
+  }
+
+  function loudnessNeedsAnalysis() {
+    const mode = S.sound.loudness.mode;
+    if (mode === 'track') return S.loudness.completeTracks < S.loudness.totalTracks;
+    if (mode === 'album') return S.loudness.completeAlbums < S.loudness.totalAlbums;
+    return false;
+  }
+
+  async function startLoudnessScan(force = false) {
+    if (S.platform !== 'desktop' || !S.capabilities.soundEffects) return;
+    if (S.loudness.scanning) return;
+    S.loudnessAutoScanTried = true;
+    try {
+      const result = await H.invoke('loudness.scan', { force: Boolean(force) });
+      if (result?.state) applyLoudnessProgress(result.state);
+    } catch (error) {
+      S.loudness.error = error.message || '响度分析启动失败。';
+      refreshSoundModalDynamic();
+      toast(S.loudness.error, 'error', 4200);
+    }
+  }
+
+  async function cancelLoudnessScan() {
+    try { await H.invoke('loudness.cancel'); }
+    catch (error) { toast(error.message || '没能停止响度分析。', 'error', 3600); }
+  }
+
+  function maybeAutoLoudnessScan() {
+    if (S.sound.loudness.mode === 'off' || S.loudness.scanning || S.loudnessAutoScanTried) return;
+    if (!loudnessNeedsAnalysis()) return;
+    if (S.platform !== 'desktop' || !S.capabilities.soundEffects) return;
+    S.loudnessAutoScanTried = true;
+    startLoudnessScan(false);
+  }
+
+  function loudnessCurrentText() {
+    const track = P?.getCurrentTrack?.();
+    const mode = S.sound.loudness.mode;
+    if (!track) return '播放歌曲后，这里会显示当前实际应用的增益。';
+    if (mode === 'off') return '当前：关闭，不改变歌曲响度。';
+    const entry = S.loudness.entries[track.id];
+    const rg = AudioCore.replayGainFor(entry, mode);
+    if (!rg.applied) return '当前曲目还没有响度数据，暂不调整。';
+    const basis = rg.modeUsed === 'album'
+      ? (rg.fallback ? '专辑数据缺失，暂用音轨' : '专辑')
+      : '音轨';
+    const lufs = rg.modeUsed === 'album' ? entry.albumLufs : entry.trackLufs;
+    let text = `当前曲目：${basis}增益 ${signedDb(rg.requestedDb)} dB`;
+    if (Number.isFinite(Number(lufs))) text += ` · ${Number(lufs).toFixed(1)} LUFS`;
+    if (rg.limited) text += ` · 按峰值保护限制为 ${signedDb(rg.gainDb)} dB，避免削波`;
+    return `${text}。`;
+  }
+
+  function loudnessStatusHtml() {
+    const ls = S.loudness || {};
+    if (!ls.totalTracks) {
+      return `<div class="ld-empty">${ICON('info', 15)}<span>资料库里还没有可分析的歌曲。添加音乐来源后即可使用响度平衡。</span></div>`;
+    }
+    const scanning = Boolean(ls.scanning);
+    const p = ls.progress || {};
+    const total = Number(p.total) || 0;
+    const processed = Number(p.processed) || 0;
+    const percent = total > 0 ? clamp((processed / total) * 100, 0, 100) : 0;
+    const mode = S.sound.loudness.mode;
+    const missing = loudnessMissingCount(mode);
+    const stats = `<div class="ld-stats"><span>${ICON('music', 14)} 已分析 <strong>${fmtCount(ls.completeTracks || 0)}</strong> / ${fmtCount(ls.totalTracks || 0)} 首</span><span>${ICON('album', 14)} 专辑 <strong>${fmtCount(ls.completeAlbums || 0)}</strong> / ${fmtCount(ls.totalAlbums || 0)}</span></div>`;
+    let body = '';
+    if (scanning) {
+      const phase = p.phase === 'album' ? '正在分析专辑响度' : '正在逐首分析响度';
+      body = `<div class="ld-progress-head"><span class="spinner"></span><span class="ld-progress-label">${esc(phase)} · <span data-ld-current>${esc(p.current || '正在准备…')}</span></span><span class="ld-percent">${total ? `${Math.round(percent)}%` : ''}</span></div>
+        <div class="ld-progress ${total ? '' : 'is-indeterminate'}"><i style="width:${percent.toFixed(1)}%"></i></div>
+        <div class="ld-actions"><span class="ld-footnote">只在本机读取并缓存测量结果，不修改原始文件。</span><button class="btn small" type="button" data-action="loudness-cancel">停止分析</button></div>`;
+    } else {
+      const error = ls.error ? `<div class="ld-error">${ICON('info', 14)}<span>${esc(ls.error)}</span></div>` : '';
+      const missingLine = mode !== 'off' && missing > 0
+        ? `<div class="ld-hint">${ICON('sparkles', 14)}<span>还缺 ${fmtCount(missing)} 项${mode === 'album' ? '专辑' : '音轨'}响度数据。分析完成后会立即生效。</span></div>` : '';
+      const scanButtons = missing > 0
+        ? `<button class="btn small accent" type="button" data-action="loudness-scan" data-force="0">${ICON('sparkles', 14)} <span>分析缺失曲目</span></button>`
+        : '';
+      body = `${error}${missingLine}<div class="ld-actions">${scanButtons}<button class="btn small" type="button" data-action="loudness-scan" data-force="1">${ICON('refresh', 14)} <span>全部重新分析</span></button></div>`;
+    }
+    return `${stats}${body}`;
+  }
+
+  function eqValueText(value) {
+    const n = Number(value) || 0;
+    return `${n > 0 ? '+' : ''}${n === 0 ? '0' : n.toFixed(1)}`;
+  }
+
+  function loudnessModeButton(mode, title, description) {
+    const active = S.sound.loudness.mode === mode;
+    return `<button class="ld-mode ${active ? 'is-active' : ''}" type="button" data-action="loudness-mode" data-mode="${mode}" aria-pressed="${active}"><span class="ld-mode-title">${title}</span><span class="ld-mode-desc">${description}</span></button>`;
+  }
+
+  function soundModalHtml() {
+    const eq = S.sound.eq;
+    const spectrum = AudioCore.EQ_PRESETS;
+    const presetButtons = Object.entries(spectrum).map(([id, preset]) => `<button class="eq-preset ${eq.preset === id ? 'is-active' : ''}" type="button" data-action="eq-preset" data-preset="${id}" aria-pressed="${eq.preset === id}">${esc(preset.label)}</button>`).join('');
+    const currentPreset = eq.preset === 'custom' ? '<span class="eq-preset eq-preset-current">自定义</span>' : '';
+    const bands = AudioCore.EQ_BANDS.map((band, index) => {
+      const value = Number(eq.gains[index]) || 0;
+      const fill = ((value - AudioCore.EQ_MIN_DB) / (AudioCore.EQ_MAX_DB - AudioCore.EQ_MIN_DB)) * 100;
+      return `<div class="eq-band">
+        <span class="eq-band-value" data-eq-value="${index}">${eqValueText(value)}</span>
+        <div class="eq-band-track"><input class="eq-slider" data-eq-band="${index}" type="range" min="${AudioCore.EQ_MIN_DB}" max="${AudioCore.EQ_MAX_DB}" step="0.5" value="${value}" aria-label="${band.hz} Hz 增益" style="--fill:${fill}%" ${eq.enabled ? '' : 'disabled'}></div>
+        <span class="eq-band-label">${band.label}<small>Hz</small></span>
+      </div>`;
+    }).join('');
+    const trim = AudioCore.eqTrimDb(eq);
+    const headroom = AudioCore.eqHeadroomDb(eq);
+    const current = loudnessCurrentText();
+    const seamless = S.sound.gapless;
+    return `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal sound-modal" role="dialog" aria-modal="true" aria-labelledby="sound-title">
+      <div class="modal-head">
+        <div class="modal-head-main"><div class="modal-eyebrow">SOUND · 声音</div><h2 class="modal-title" id="sound-title">把声音调成你喜欢的样子</h2><p class="modal-desc">均衡器和响度平衡都只在这台电脑上即时处理；不改动 NAS、网盘或本地原始音乐文件。</p></div>
+        <button class="icon-btn modal-close" type="button" data-action="close-modal" aria-label="关闭" title="关闭">${ICON('x', 20)}</button>
+      </div>
+      <div class="sound-sections">
+        <section class="sound-section ${eq.enabled ? 'is-on' : ''}" aria-labelledby="sound-eq-title">
+          <div class="sound-section-head">
+            <div><div class="sound-section-kicker">01 · 均衡器</div><h3 id="sound-eq-title">十段，调出你的口味</h3></div>
+            <button class="sound-switch ${eq.enabled ? 'is-on' : ''}" type="button" data-action="eq-toggle" role="switch" aria-checked="${eq.enabled}" aria-label="均衡器开关" title="${eq.enabled ? '关闭均衡器' : '开启均衡器'}"><span></span></button>
+          </div>
+          <p class="sound-note">从 31 Hz 到 16 kHz，按喜好提亮或收敛。关闭时音频不经过均衡滤波器；开启后自动余量会抵消正增益，避免轻易削波。</p>
+          <div class="eq-presets" role="group" aria-label="均衡器预设">${presetButtons}${currentPreset}</div>
+          <div class="eq-bands ${eq.enabled ? '' : 'is-muted'}" role="group" aria-label="十段均衡器">${bands}</div>
+          <div class="eq-footer">
+            <label class="eq-preamp"><span>前级</span><input class="aria-slider" data-eq-preamp type="range" min="${AudioCore.PREAMP_MIN_DB}" max="0" step="0.5" value="${eq.preampDb}" aria-label="均衡器前级" style="--fill:${((eq.preampDb - AudioCore.PREAMP_MIN_DB) / -AudioCore.PREAMP_MIN_DB) * 100}%" ${eq.enabled ? '' : 'disabled'}><span data-eq-preamp-value>${signedDb(eq.preampDb)} dB</span></label>
+            <label class="eq-check"><input type="checkbox" id="eq-headroom" ${eq.autoHeadroom ? 'checked' : ''}><span>自动余量</span></label>
+            <span class="eq-summary" data-eq-summary>${eq.enabled ? `当前处理 ${signedDb(trim)} dB（含余量 ${signedDb(headroom)} dB）` : '原声直通：不启用滤波器'}</span>
+            <button class="btn small ghost" type="button" data-action="eq-reset" title="关闭均衡器并恢复平直">恢复平直</button>
+          </div>
+        </section>
+        <section class="sound-section" aria-labelledby="sound-loudness-title">
+          <div class="sound-section-head">
+            <div><div class="sound-section-kicker">02 · 响度平衡</div><h3 id="sound-loudness-title">让每首歌听起来一样从容</h3></div>
+            <span class="sound-tech-pill">ReplayGain · EBU R128</span>
+          </div>
+          <p class="sound-note">参考 ${signedDb(AudioCore.LOUDNESS_TARGET_LUFS)} LUFS 分析并缓存增益与峰值。它平衡的是“响度”，不是提升解析力：安静的歌不必开大音量，过响的母带也不会更炸；已知峰值超过满刻度时会自动降低增益避免削波。</p>
+          <div class="ld-modes" role="group" aria-label="响度平衡模式">
+            ${loudnessModeButton('off', '关闭', '保留原曲响度')}
+            ${loudnessModeButton('track', '音轨', '每首歌更一致')}
+            ${loudnessModeButton('album', '专辑', '保留专辑动态')}
+          </div>
+          <div class="ld-current" data-loudness-current>${esc(current)}</div>
+          <div class="ld-status" id="loudness-status" aria-live="polite">${loudnessStatusHtml()}</div>
+        </section>
+        <section class="sound-section sound-section-compact" aria-labelledby="sound-seamless-title">
+          <div class="sound-section-head">
+            <div><div class="sound-section-kicker">03 · 无缝播放</div><h3 id="sound-seamless-title">上一首的最后一帧，接着下一首的第一帧</h3></div>
+            <button class="sound-switch ${seamless ? 'is-on' : ''}" type="button" data-action="gapless-toggle" role="switch" aria-checked="${seamless}" aria-label="无缝播放开关" title="${seamless ? '关闭无缝播放' : '开启无缝播放'}"><span></span></button>
+          </div>
+          <p class="sound-note">已提前解码下一首，并在当前曲目结束的同一音频时钟位置直接排程下一首，不再等 <code>ended</code> 后重新加载。支持 Chromium 可直接解码、时长不超过 10 分钟且文件不超过 300 MB 的 FLAC、WAV、MP3、AAC、Ogg、Opus；超长混音与 APE、ALAC、DSD 等转码格式仍走流式播放，不会假称无缝。</p>
+        </section>
+      </div>
+      <div class="modal-foot"><span class="foot-note">设置立即生效并保存在本机。均衡器和响度处理只影响播放，不会写入音频标签。</span><button class="btn accent" type="button" data-action="close-modal">完成</button></div>
+    </div></div>`;
+  }
+
+  function refreshSoundModalDynamic() {
+    if (S.modal?.type !== 'sound') return;
+    const status = document.getElementById('loudness-status');
+    if (status) status.innerHTML = loudnessStatusHtml();
+    const cur = document.querySelector('[data-loudness-current]');
+    if (cur) cur.textContent = loudnessCurrentText();
+    const summary = document.querySelector('[data-eq-summary]');
+    if (summary) summary.textContent = S.sound.eq.enabled ? `当前处理 ${signedDb(AudioCore.eqTrimDb(S.sound.eq))} dB（含余量 ${signedDb(AudioCore.eqHeadroomDb(S.sound.eq))} dB）` : '原声直通：不启用滤波器';
+    const preampValue = document.querySelector('[data-eq-preamp-value]');
+    if (preampValue) preampValue.textContent = `${signedDb(S.sound.eq.preampDb)} dB`;
+    const preampInput = document.querySelector('[data-eq-preamp]');
+    if (preampInput) preampInput.style.setProperty('--fill', `${((S.sound.eq.preampDb - AudioCore.PREAMP_MIN_DB) / -AudioCore.PREAMP_MIN_DB) * 100}%`);
+    for (const value of document.querySelectorAll('[data-eq-value]')) {
+      const i = Number(value.dataset.eqValue);
+      const v = S.sound.eq.gains[i] ?? 0;
+      value.textContent = eqValueText(v);
+    }
+  }
+
+  // Re-render only the scrolling content of the sound panel. The header, X and
+  // footer stay mounted, and the inner scroll position is restored in the same
+  // frame, so toggling the equalizer or switching 音轨 / 专辑 never makes the
+  // secondary panel jump back to the top.
+  function refreshSoundModalState() {
+    if (S.modal?.type !== 'sound') return;
+    const host = $('.sound-modal .sound-sections');
+    if (!host) { renderModal(); return; }
+    const scrollTop = host.scrollTop;
+    const active = document.activeElement;
+    let focusSelector = '';
+    if (active && host.contains(active) && active.dataset?.action) {
+      const action = active.dataset.action;
+      if (action === 'loudness-mode') focusSelector = `[data-action="loudness-mode"][data-mode="${active.dataset.mode}"]`;
+      else if (action === 'eq-preset') focusSelector = `[data-action="eq-preset"][data-preset="${active.dataset.preset}"]`;
+      else focusSelector = `[data-action="${action}"]`;
+    }
+    const template = document.createElement('template');
+    template.innerHTML = soundModalHtml();
+    const fresh = template.content.querySelector('.sound-sections');
+    if (!fresh) return;
+    host.replaceChildren(...Array.from(fresh.childNodes));
+    host.scrollTop = scrollTop;
+    if (focusSelector) host.querySelector(focusSelector)?.focus({ preventScroll: true });
+    refreshSoundModalDynamic();
+  }
+
+  async function openSoundModal() {
+    closePopover();
+    S.modal = { type: 'sound' };
+    renderModal();
+    if (S.platform === 'desktop' && S.capabilities.soundEffects) {
+      try { applyLoudnessFull(await H.invoke('loudness.state')); } catch { /* keep the bootstrap copy */ }
+      maybeAutoLoudnessScan();
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Modal rendering                                                     */
   /* ------------------------------------------------------------------ */
 
   function closeModal() {
     if (!S.modal) return;
     if (S.modal.type === 'metadata' && S.modal.stage === 'scanning') return;
-    if (S.modal.type === 'netdisk' && S.modal.sessionId) {
-      H.invoke('netdisk.115.cancel', { sessionId: S.modal.sessionId }).catch(() => {});
+    const closing = S.modal;
+    if (closing.type === 'sound') persistSoundSettings();
+    if (closing.type === 'netdisk' && closing.sessionId) {
+      H.invoke('netdisk.115.cancel', { sessionId: closing.sessionId }).catch(() => {});
     }
     S.modal = null;
     const root = $('#modal-root'); if (root) root.innerHTML = '';
     document.body.classList.remove('modal-open');
-    maybeAutoOpenUpdate();
+    // Closing any dialog should simply close it. Re-checking an auto-update
+    // prompt here could immediately replace the sound panel with another
+    // modal, which made its X look unresponsive.
   }
 
   function renderModal() {
@@ -2338,6 +2852,11 @@
     else if (S.modal.type === 'metadata') root.innerHTML = metadataModalHtml();
     else if (S.modal.type === 'netdisk') root.innerHTML = netdiskModalHtml();
     else if (S.modal.type === 'source-manager') root.innerHTML = sourceManagerModalHtml();
+    else if (S.modal.type === 'sound') root.innerHTML = soundModalHtml();
+    else if (S.modal.type === 'poster-library') {
+      root.innerHTML = posterLibraryModalHtml();
+      syncPosterLibraryPreview();
+    }
     else root.innerHTML = '';
   }
 
@@ -2468,7 +2987,7 @@
   }
 
   function metaScanCountsHtml(p) {
-    return `<span>${ICON('check', 14)} 补全封面 <strong>${fmtCount(p.coverAdded || 0)}</strong></span><span>${ICON('music', 14)} 补全歌词 <strong>${fmtCount(p.lyricsAdded || 0)}</strong></span><span>已有歌词 <strong>${fmtCount(p.lyricsExisting || 0)}</strong></span>${p.failed ? `<span>失败 <strong>${fmtCount(p.failed)}</strong></span>` : ''}`;
+    return `<span>${ICON('check', 14)} 补全封面 <strong>${fmtCount(p.coverAdded || 0)}</strong></span><span>${ICON('music', 14)} 补全歌词 <strong>${fmtCount(p.lyricsAdded || 0)}</strong></span><span>${ICON('sparkles', 14)} 整理归类 <strong>${fmtCount(p.organized || 0)}</strong> 首</span><span>已有歌词 <strong>${fmtCount(p.lyricsExisting || 0)}</strong></span>${p.failed ? `<span>失败 <strong>${fmtCount(p.failed)}</strong></span>` : ''}`;
   }
 
   function metadataModalHtml() {
@@ -2478,6 +2997,7 @@
     const selectedCount = candidates.reduce((n, c) => n + (m.selected?.[c.id] ? 1 : 0), 0);
     const coverCount = candidates.filter((c) => c.missingCover).length;
     const lyricCount = candidates.filter((c) => c.missingLyrics).length;
+    const organizeCount = candidates.filter((c) => c.needsOrganize).length;
     let eyebrow = '音乐资料';
     let title = '扫描封面和歌词';
     let desc = '';
@@ -2486,30 +3006,30 @@
     let showClose = true;
 
     if (stage === 'loading') {
-      desc = '正在检查哪些歌曲还缺少海报或歌词。';
+      desc = '正在检查哪些歌曲还缺海报、歌词，或需要整理歌手和专辑。';
       body = `<div class="meta-state"><span class="spinner"></span><div><strong>正在检查资料库…</strong><span>只读取已保存的曲目信息，不会改动音乐文件。</span></div></div>`;
       foot = `<div class="modal-foot"><button class="btn secondary" type="button" data-action="close-modal">取消</button></div>`;
     } else if (stage === 'ready') {
       const filter = m.filter || 'all';
-      const visible = candidates.filter((c) => filter === 'all' ? true : filter === 'cover' ? c.missingCover : c.missingLyrics);
-      const filterButtons = [['all', '全部', candidates.length], ['cover', '缺海报', coverCount], ['lyrics', '缺歌词', lyricCount]]
+      const visible = candidates.filter((c) => filter === 'all' ? true : filter === 'cover' ? c.missingCover : filter === 'lyrics' ? c.missingLyrics : c.needsOrganize);
+      const filterButtons = [['all', '全部', candidates.length], ['cover', '缺海报', coverCount], ['lyrics', '缺歌词', lyricCount], ['organize', '待整理', organizeCount]]
         .map(([id, label, count]) => `<button class="meta-filter-btn ${filter === id ? 'is-active' : ''}" type="button" data-action="metadata-filter" data-filter="${id}" aria-pressed="${filter === id}">${label}<span>${fmtCount(count)}</span></button>`).join('');
       const rows = visible.map((c) => {
         const sub = [c.artist, c.album, c.serverName].filter(Boolean).join(' · ');
-        const badges = `${c.missingCover ? '<span class="meta-badge is-cover">缺海报</span>' : ''}${c.missingLyrics ? '<span class="meta-badge is-lyrics">缺歌词</span>' : ''}`;
+        const badges = `${c.missingCover ? '<span class="meta-badge is-cover">缺海报</span>' : ''}${c.missingLyrics ? '<span class="meta-badge is-lyrics">缺歌词</span>' : ''}${c.missingArtist ? '<span class="meta-badge is-organize">缺歌手</span>' : ''}${c.missingAlbum ? '<span class="meta-badge is-organize">缺专辑</span>' : ''}`;
         return `<label class="meta-row"><input type="checkbox" data-meta-track="${escapeAttr(c.id)}" ${m.selected?.[c.id] ? 'checked' : ''} aria-label="选择 ${escapeAttr(c.title)}"><span class="meta-row-main"><span class="meta-row-title">${esc(c.title)}</span><span class="meta-row-sub">${esc(sub)}</span></span><span class="meta-badges">${badges}</span></label>`;
       }).join('');
       const list = visible.length
         ? `<div class="meta-list" aria-label="待补全曲目">${rows}</div>`
-        : `<div class="meta-empty">${ICON('check', 19)}<span>${candidates.length ? '这一类没有缺失的歌曲。' : '你的音乐封面和歌词都已经齐全了。'}</span></div>`;
+        : `<div class="meta-empty">${ICON('check', 19)}<span>${candidates.length ? '这一类没有需要处理的歌曲。' : '你的音乐封面、歌词和歌手/专辑分类都已整理好。'}</span></div>`;
       title = '扫描封面和歌词';
       desc = candidates.length
-        ? `有 ${fmtCount(candidates.length)} 首歌曲需要补全。勾选后确认开始，听屿会先检查已有歌词（飞牛音乐自带或同目录 .lrc），再联网匹配缺失的封面和歌词。`
-        : '资料库里暂时没有缺少封面或歌词的歌曲。';
+        ? `有 ${fmtCount(candidates.length)} 首歌曲需要补全或整理。勾选后确认开始，听屿会先检查已有歌词（飞牛音乐自带或同目录 .lrc），再联网匹配缺失的封面、歌词，并自动补齐缺少的歌手和专辑分类。`
+        : '资料库里暂时没有缺少封面、歌词，或需要整理歌手和专辑的歌曲。';
       body = `<div class="meta-filters" role="group" aria-label="筛选缺失类型">${filterButtons}</div>
         ${candidates.length ? `<div class="meta-tools"><label class="checkbox-row"><input type="checkbox" id="meta-select-all" ${selectedCount === candidates.length ? 'checked' : ''}><span>全选</span></label><span class="meta-selected">已选 <strong id="meta-selected-count">${fmtCount(selectedCount)}</strong> 首</span></div>` : ''}
         ${list}`;
-      foot = `<div class="modal-foot"><span class="foot-note">在线匹配只读取公开的封面和歌词；不会上传你的歌曲，也不改动原文件。</span><button class="btn secondary" type="button" data-action="close-modal">取消</button><button class="btn accent" type="button" id="meta-start-btn" data-action="metadata-start" ${selectedCount === 0 ? 'disabled' : ''}>${ICON('sparkles', 16)} <span data-meta-start-label>开始扫描（${fmtCount(selectedCount)} 首）</span></button></div>`;
+      foot = `<div class="modal-foot"><span class="foot-note">在线匹配只读取公开的封面、歌词、歌手和专辑信息；不会上传你的歌曲，也不改动原文件。</span><button class="btn secondary" type="button" data-action="close-modal">取消</button><button class="btn accent" type="button" id="meta-start-btn" data-action="metadata-start" ${selectedCount === 0 ? 'disabled' : ''}>${ICON('sparkles', 16)} <span data-meta-start-label>开始扫描（${fmtCount(selectedCount)} 首）</span></button></div>`;
     } else if (stage === 'scanning') {
       showClose = false;
       const p = m.progress || {};
@@ -2517,19 +3037,30 @@
       const processed = Number(p.processed) || 0;
       const percent = total > 0 ? clamp((processed / total) * 100, 0, 100) : 0;
       title = '正在补全封面和歌词';
-      desc = '逐首检查已有歌词并匹配在线资料，匹配不准的歌曲会自动跳过。';
+      desc = '逐首检查已有歌词、匹配在线资料并整理歌手和专辑，匹配不准的歌曲会自动跳过。';
       body = `<div class="meta-scan-state"><div class="meta-scan-head"><span class="spinner"></span><div><strong id="meta-scan-count">${total ? `已处理 ${fmtCount(processed)} / ${fmtCount(total)} 首` : '正在准备扫描…'}</strong><span id="meta-scan-current">${esc(p.current || '正在开始扫描…')}</span></div><span class="meta-percent" id="meta-percent">${total ? `${Math.round(percent)}%` : ''}</span></div>
         <div class="meta-progress ${total ? '' : 'is-indeterminate'}" id="meta-scan-progress"><i id="meta-scan-progress-bar" style="width:${percent.toFixed(1)}%"></i></div>
         <div class="meta-scan-counts" id="meta-scan-counts">${metaScanCountsHtml(p)}</div></div>`;
-      foot = `<div class="modal-foot"><span class="foot-note">可以先取消；已经补全的封面和歌词会保留下来。</span><button class="btn secondary" type="button" data-action="metadata-cancel" ${m.canceling ? 'disabled' : ''}>${m.canceling ? '<span class="spinner"></span> 正在停止…' : '取消扫描'}</button></div>`;
+      foot = `<div class="modal-foot"><span class="foot-note">可以先取消；已经补全和整理好的内容会保留下来。</span><button class="btn secondary" type="button" data-action="metadata-cancel" ${m.canceling ? 'disabled' : ''}>${m.canceling ? '<span class="spinner"></span> 正在停止…' : '取消扫描'}</button></div>`;
     } else if (stage === 'done') {
       const r = m.result || {};
       const canceled = Boolean(r.canceled);
       title = canceled ? '已停止扫描' : '扫描完成';
-      desc = canceled ? '已保存已经补全的内容；随时可以再扫描一次。' : '已经保存补全的封面和歌词，回到播放界面就能看到。';
+      desc = canceled ? '已保存已经补全和整理好的内容；随时可以再扫描一次。' : '已经保存补全的封面和歌词，并按歌手和专辑自动整理好。';
+      const remainingCover = Number(r.remainingCover) || 0;
+      const remainingLyrics = Number(r.remainingLyrics) || 0;
+      const remainingOrganize = Number(r.remainingOrganize) || 0;
+      const remaining = [];
+      if (remainingCover) remaining.push(`${fmtCount(remainingCover)} 张封面`);
+      if (remainingLyrics) remaining.push(`${fmtCount(remainingLyrics)} 首歌词`);
+      if (remainingOrganize) remaining.push(`${fmtCount(remainingOrganize)} 首待整理的歌手/专辑`);
+      const organizeNote = Number(r.organized || 0) ? `已归整歌手 ${fmtCount(r.artistsFixed || 0)} 首、专辑 ${fmtCount(r.albumsFixed || 0)} 首。` : '';
+      const restNote = remaining.length
+        ? `目前仍缺 ${remaining.join('、')}。可能是平台暂时没有对应资料，或网络暂时不可用，可以稍后再次扫描。`
+        : '目前所有歌曲的封面、歌词和歌手/专辑分类都已齐全。';
       body = `<div class="meta-done"><div class="meta-done-art ${canceled ? 'is-canceled' : ''}">${ICON(canceled ? 'info' : 'check', 26)}</div>
-        <div class="meta-summary-grid"><div><span>补全封面</span><strong>${fmtCount(r.coverAdded || 0)}</strong><small>张</small></div><div><span>补全歌词</span><strong>${fmtCount(r.lyricsAdded || 0)}</strong><small>首</small></div><div><span>已有歌词</span><strong>${fmtCount(r.lyricsExisting || 0)}</strong><small>首</small></div></div>
-        <p class="meta-done-note">${Number(r.remainingCover || 0) === 0 && Number(r.remainingLyrics || 0) === 0 ? '目前所有歌曲的封面和歌词都已齐全。' : `目前仍缺 ${fmtCount(r.remainingCover || 0)} 张封面、${fmtCount(r.remainingLyrics || 0)} 首歌词。可能是平台暂时没有对应资料，或网络暂时不可用，可以稍后再次扫描。`}</p></div>`;
+        <div class="meta-summary-grid"><div><span>补全封面</span><strong>${fmtCount(r.coverAdded || 0)}</strong><small>张</small></div><div><span>补全歌词</span><strong>${fmtCount(r.lyricsAdded || 0)}</strong><small>首</small></div><div><span>整理归类</span><strong>${fmtCount(r.organized || 0)}</strong><small>首</small></div><div><span>已有歌词</span><strong>${fmtCount(r.lyricsExisting || 0)}</strong><small>首</small></div></div>
+        <p class="meta-done-note">${organizeNote}${restNote}</p></div>`;
       foot = `<div class="modal-foot"><button class="btn accent" type="button" data-action="close-modal">完成</button></div>`;
     } else {
       title = '扫描没有完成';
@@ -2585,7 +3116,7 @@
   }
 
   async function openMetadataScan(options = {}) {
-    if (S.modal?.type === 'metadata' && S.modal.stage === 'scanning') { toast('正在扫描封面和歌词，请稍候。', 'info'); return; }
+    if (S.modal?.type === 'metadata' && S.modal.stage === 'scanning') { toast('正在扫描封面、歌词并整理分类，请稍候。', 'info'); return; }
     closePopover();
     const m = { type: 'metadata', stage: 'loading', candidates: [], selected: {}, filter: 'all', serverId: options.serverId || null, autoStart: Boolean(options.autoStart), progress: null, result: null, error: null, canceling: false };
     S.modal = m;
@@ -2598,7 +3129,7 @@
       for (const c of m.candidates) m.selected[c.id] = true;
       if (m.autoStart && !m.candidates.length) {
         closeModal();
-        toast('这份音乐的封面和歌词已经齐全了。', 'success', 3200);
+        toast('这份音乐的封面、歌词和歌手/专辑分类都已经整理好了。', 'success', 3200);
         return;
       }
       m.stage = 'ready';
@@ -2616,16 +3147,16 @@
     const ids = m.candidates.filter((c) => m.selected?.[c.id]).map((c) => c.id);
     if (!ids.length) return;
     m.stage = 'scanning'; m.canceling = false; m.result = null;
-    m.progress = { phase: 'scanning', total: ids.length, processed: 0, current: '', coverAdded: 0, lyricsAdded: 0, lyricsExisting: 0, coverNotFound: 0, lyricsNotFound: 0, failed: 0 };
+    m.progress = { phase: 'scanning', total: ids.length, processed: 0, current: '', coverAdded: 0, lyricsAdded: 0, lyricsExisting: 0, coverNotFound: 0, lyricsNotFound: 0, organized: 0, artistsFixed: 0, albumsFixed: 0, failed: 0 };
     renderModal();
     try {
       const data = await H.invoke('metadata.scan', { ids });
       m.result = data?.result || { total: ids.length, processed: 0, canceled: true };
       m.stage = 'done';
-      // Covers and lyrics changed on disk. Drop every renderer-side cache
-      // before applying the updated library so the new state is actually
-      // painted: the list view, player bar, and now-playing page all use
-      // separate cover/palette caches and must not keep a placeholder.
+      // Covers, lyrics, artist and album credits changed. Drop every
+      // renderer-side cache before applying the updated library so the new
+      // state is actually painted: the list view, player bar, and now-playing
+      // page all use separate cover/palette caches and must not keep a placeholder.
       window.AriaCovers?.clear?.();
       S.lyricsCache.clear();
       NP_PALETTE_CACHE.clear();
@@ -3033,6 +3564,7 @@
     // a metadata scan or library refresh. Rebuild its small DOM from the new
     // track map instead of only syncing play/pause/seek controls.
     if (P) { renderPlayerBar(); syncRowStates(); }
+    refreshLoudnessFromHost();
   }
 
   async function refreshLibraryFromBootstrap() {
@@ -3175,6 +3707,10 @@
         break;
       }
       case 'add-server': openAddServer(); break;
+      case 'open-poster-wall': openPosterLibrary(); break;
+      case 'choose-poster-files': $('#poster-file-input')?.click(); break;
+      case 'poster-remove': await removePosterPhoto(dataset.id); break;
+      case 'poster-clear': await clearPosterPhotos(); break;
       case 'manage-sources': openSourceManager(dataset.kind); break;
       case 'server-remove': openRemoveServer(dataset.id); break;
       case 'source-manager-add': {
@@ -3262,6 +3798,54 @@
         if (S.expanded) renderNowPlaying();
         break;
       }
+      case 'open-sound': await openSoundModal(); break;
+      case 'eq-toggle': {
+        S.sound.eq.enabled = !S.sound.eq.enabled;
+        applySoundSettings({ persist: true });
+        if (S.modal?.type === 'sound') refreshSoundModalState();
+        break;
+      }
+      case 'eq-preset': {
+        const preset = dataset.preset;
+        if (preset && Object.prototype.hasOwnProperty.call(AudioCore.EQ_PRESETS, preset)) {
+          S.sound.eq.gains = AudioCore.presetGains(preset);
+          S.sound.eq.preset = preset;
+          S.sound.eq.enabled = preset !== 'flat';
+          S.sound.eq.preampDb = 0;
+          applySoundSettings({ persist: true });
+          if (S.modal?.type === 'sound') refreshSoundModalState();
+        }
+        break;
+      }
+      case 'eq-reset': {
+        S.sound.eq.enabled = false;
+        S.sound.eq.preset = 'flat';
+        S.sound.eq.gains = AudioCore.presetGains('flat');
+        S.sound.eq.preampDb = 0;
+        S.sound.eq.autoHeadroom = true;
+        applySoundSettings({ persist: true });
+        if (S.modal?.type === 'sound') refreshSoundModalState();
+        break;
+      }
+      case 'loudness-mode': {
+        const mode = ['off', 'track', 'album'].includes(dataset.mode) ? dataset.mode : 'off';
+        if (S.sound.loudness.mode !== mode) {
+          S.sound.loudness.mode = mode;
+          S.loudnessAutoScanTried = false;
+          applySoundSettings({ persist: true });
+          if (S.modal?.type === 'sound') refreshSoundModalState();
+          maybeAutoLoudnessScan();
+        }
+        break;
+      }
+      case 'gapless-toggle': {
+        S.sound.gapless = !S.sound.gapless;
+        applySoundSettings({ persist: true });
+        if (S.modal?.type === 'sound') refreshSoundModalState();
+        break;
+      }
+      case 'loudness-scan': await startLoudnessScan(dataset.force === '1'); break;
+      case 'loudness-cancel': await cancelLoudnessScan(); break;
       case 'reload-lyrics': {
         const track = P?.getCurrentTrack();
         if (track) { S.lyricsCache.delete(track.id); S.lyrics = null; prepareLyrics(track); if (S.expanded) renderNowPlaying(); }
@@ -3404,11 +3988,15 @@
       S.lastStatus = state.status;
       syncPlayerAutoHideForState(state, statusChanged);
       syncSidebarAutoHideForState(state, statusChanged);
-    if (statusChanged && !S.query && S.view === 'queue') {
-      renderView({ preserveScroll: true, animate: false });
-    }
+        if (statusChanged && !S.query && S.view === 'queue') {
+          renderView({ preserveScroll: true, animate: false });
+        }
       syncPlayerUI();
       syncRowStates();
+      if (S.modal?.type === 'sound') {
+        const currentText = document.querySelector('[data-loudness-current]');
+        if (currentText) currentText.textContent = loudnessCurrentText();
+      }
     });
     P.on('trackchange', () => {
       prepareLyrics(P.getCurrentTrack());
@@ -3416,7 +4004,8 @@
       renderNowPlaying();
       syncPlayerUI();
       syncRowStates();
-    if (S.expanded) { const root = $('#now-playing'); if (root) { root.classList.toggle('is-open', true); } }
+      if (S.expanded) { const root = $('#now-playing'); if (root) { root.classList.toggle('is-open', true); } }
+      refreshSoundModalDynamic();
     });
     P.on('queue', () => {
       renderSidebar();
@@ -3476,6 +4065,31 @@
       S.modal.draft[target.dataset.field] = target.value;
       return;
     }
+    if (target.matches('[data-eq-band]')) {
+      if (!S.sound.eq.enabled) return;
+      const index = Number(target.dataset.eqBand);
+      if (!Number.isInteger(index) || index < 0 || index >= AudioCore.EQ_BANDS.length) return;
+      const value = clamp(Number(target.value) || 0, AudioCore.EQ_MIN_DB, AudioCore.EQ_MAX_DB);
+      S.sound.eq.gains[index] = value;
+      S.sound.eq.preset = 'custom';
+      for (const chip of document.querySelectorAll('.eq-preset[data-preset]')) {
+        chip.classList.remove('is-active');
+        chip.setAttribute('aria-pressed', 'false');
+      }
+      const row = document.querySelector('.eq-presets');
+      if (row && !row.querySelector('.eq-preset-current')) row.insertAdjacentHTML('beforeend', '<span class="eq-preset eq-preset-current">自定义</span>');
+      target.style.setProperty('--fill', `${((value - AudioCore.EQ_MIN_DB) / (AudioCore.EQ_MAX_DB - AudioCore.EQ_MIN_DB)) * 100}%`);
+      applySoundSettings();
+      refreshSoundModalDynamic();
+      return;
+    }
+    if (target.matches('[data-eq-preamp]')) {
+      S.sound.eq.preampDb = clamp(Number(target.value) || 0, AudioCore.PREAMP_MIN_DB, 0);
+      target.style.setProperty('--fill', `${((S.sound.eq.preampDb - AudioCore.PREAMP_MIN_DB) / -AudioCore.PREAMP_MIN_DB) * 100}%`);
+      applySoundSettings();
+      refreshSoundModalDynamic();
+      return;
+    }
     if (target.id === 'recursive-check' && S.modal && S.modal.type === 'folder') {
       S.modal.recursive = target.checked;
       const btn = $('#folder-scan-btn'); const hint = $('[data-folder-count]');
@@ -3498,10 +4112,26 @@
   function onDocumentChange(event) {
     const target = event.target;
     if (!target || !target.matches) return;
+    if (target.id === 'poster-file-input') {
+      const files = target.files ? Array.from(target.files) : [];
+      target.value = '';
+      if (files.length) handlePosterFiles(files);
+      return;
+    }
     if (target.id === 'sort-select') {
       S.sort = target.value || 'default';
       S.listLimit = LIST_PAGE_SIZE;
       renderView({ preserveScroll: false, animate: false });
+      return;
+    }
+    if (target.id === 'eq-headroom') {
+      S.sound.eq.autoHeadroom = Boolean(target.checked);
+      applySoundSettings({ persist: true });
+      refreshSoundModalDynamic();
+      return;
+    }
+    if (target.matches('[data-eq-band], [data-eq-preamp]')) {
+      persistSoundSettings();
       return;
     }
     if (target.matches('[data-seek]')) {
@@ -3580,6 +4210,25 @@
     document.addEventListener('input', onDocumentInput);
     document.addEventListener('change', onDocumentChange);
     document.addEventListener('keydown', onDocumentKeydown);
+    document.addEventListener('dragover', (event) => {
+      const zone = event.target?.closest?.('#poster-dropzone');
+      if (!zone) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+      zone.classList.add('is-dragover');
+    });
+    document.addEventListener('dragleave', (event) => {
+      const zone = event.target?.closest?.('#poster-dropzone');
+      if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('is-dragover');
+    });
+    document.addEventListener('drop', (event) => {
+      const zone = event.target?.closest?.('#poster-dropzone');
+      if (!zone) return;
+      event.preventDefault();
+      zone.classList.remove('is-dragover');
+      const files = event.dataTransfer?.files;
+      if (files && files.length) handlePosterFiles(files);
+    });
     const viewEl = $('#view');
     viewEl?.addEventListener('scroll', () => { if (S.popover) closePopover(); }, { passive: true });
     window.addEventListener('resize', () => { if (S.popover) closePopover(); });
@@ -3589,6 +4238,8 @@
   function handleHostEvent(event) {
     if (!event) return;
     if (event.type === 'scan') updateScanBanner(event);
+    else if (event.type === 'loudness') applyLoudnessFull(event.state);
+    else if (event.type === 'loudness-progress') applyLoudnessProgress(event.state);
     else if (event.type === 'metadata-scan') {
       const m = S.modal;
       if (m?.type === 'metadata' && m.stage === 'scanning' && event.phase === 'scanning') {
@@ -3625,6 +4276,8 @@
     document.body.classList.add(`platform-${H.platform}`);
     mountTopbar();
     bindEvents();
+    renderBackdropPosterWall();
+    const posterCustomPromise = PosterWall ? PosterWall.loadCustom().catch(() => []) : Promise.resolve([]);
     window.addEventListener('resize', () => setWindowResizing(true));
     H.onEvent(handleHostEvent);
     let boot;
@@ -3645,6 +4298,9 @@
     S.servers = Array.isArray(boot.servers) ? boot.servers : [];
     S.tracks = Array.isArray(boot.tracks) ? boot.tracks : [];
     S.favorites = Array.isArray(boot.favorites) ? boot.favorites : [];
+    S.customPosters = await posterCustomPromise;
+    renderBackdropPosterWall();
+    S.loudness = normalizeLoudnessState(boot.loudness);
     document.body.classList.add(`platform-${S.platform}`);
     if (S.platform === 'desktop') {
       H.invoke('window.state')
@@ -3654,6 +4310,16 @@
     rebuildDerived();
     P = new window.AriaPlayer.PlayerController({ host: H, tracks: S.tracks });
     bindPlayerEvents();
+    P.setSoundSettings(S.sound);
+    P.setGainTable(S.loudness.entries);
+    if (boot.debug) {
+      window.__ariaDebug = {
+        get player() { return P; },
+        get engine() { return P?.engine; },
+        get sound() { return S.sound; },
+        get loudness() { return S.loudness; },
+      };
+    }
     prepareLyrics(P.getCurrentTrack());
     renderSidebar();
     renderUpdateShortcut();
@@ -3666,6 +4332,7 @@
     syncRowStates();
     startProgressLoop();
     maybeAutoOpenUpdate();
+    window.setTimeout(() => maybeAutoLoudnessScan(), 900);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

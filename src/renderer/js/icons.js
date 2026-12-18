@@ -43,6 +43,7 @@
     link: '<path d="M10 13a5 5 0 0 0 7.1 0l2.3-2.3a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0l-2.3 2.3a5 5 0 0 0 7.1 7.1L13 19.1"/>',
     list: '<path d="M8 6h12"/><path d="M8 12h12"/><path d="M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/>',
     expand: '<path d="m8 3-5 5"/><path d="M3 8V3h5"/><path d="m16 3 5 5"/><path d="M21 8V3h-5"/><path d="m8 21-5-5"/><path d="M3 16v5h5"/><path d="m16 21 5-5"/><path d="M21 16v5h-5"/>',
+    image: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5.2-5 3.6 3.4 2.8-2.6L20 17"/>',
   };
 
   window.AriaIcons = {
