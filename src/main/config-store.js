@@ -81,10 +81,12 @@ class ConfigStore {
     this.directory = directory;
     this.file = path.join(directory, 'aria-library.json');
     this.coverDir = path.join(directory, 'covers');
+    this.coverThumbDir = path.join(directory, 'cover-thumbs');
     this.lyricsDir = path.join(directory, 'lyrics');
     this.secretBox = secretBox;
     fs.mkdirSync(directory, { recursive: true });
     fs.mkdirSync(this.coverDir, { recursive: true });
+    fs.mkdirSync(this.coverThumbDir, { recursive: true });
     fs.mkdirSync(this.lyricsDir, { recursive: true });
     this.data = this._read();
   }
@@ -236,6 +238,7 @@ class ConfigStore {
     for (const other of ['jpg', 'png', 'webp']) {
       if (other !== ext) fs.rmSync(path.join(this.coverDir, `${trackId}.${other}`), { force: true });
     }
+    this.clearCoverThumbs(trackId);
     return ext;
   }
 
@@ -251,6 +254,20 @@ class ConfigStore {
   deleteCover(trackId) {
     for (const ext of ['jpg', 'png', 'webp']) {
       fs.rmSync(path.join(this.coverDir, `${trackId}.${ext}`), { force: true });
+    }
+    this.clearCoverThumbs(trackId);
+  }
+
+  coverThumbPath(trackId, size = 320) {
+    const safeSize = Math.max(128, Math.min(512, Math.round(Number(size) || 320)));
+    return path.join(this.coverThumbDir, `${trackId}.${safeSize}.jpg`);
+  }
+
+  clearCoverThumbs(trackId) {
+    // Sizes that the renderer may request. Old thumbnails must never outlive
+    // the cover they were resized from (scan updates, folder art, metadata fill).
+    for (const size of [256, 320, 384, 512]) {
+      fs.rmSync(this.coverThumbPath(trackId, size), { force: true });
     }
   }
 

@@ -2,7 +2,7 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell, screen, nativeTheme, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell, screen, nativeImage, clipboard } = require('electron');
 const { ConfigStore } = require('./config-store');
 const { SecretBox } = require('./secret-box');
 const { Library } = require('./library');
@@ -13,7 +13,6 @@ const { discoverLan } = require('./discovery');
 const { UserError } = require('./errors');
 const { Updater } = require('./updater');
 const UPDATE_CONFIG = require('./update-config');
-const { WINDOW_CORNER_RADIUS, roundedShapeRects } = require('./window-shape');
 
 const APP_NAME = '听屿音乐';
 // Keep the legacy Windows AppUserModelID so existing pins and notifications keep working.
@@ -59,7 +58,6 @@ let cleanupStarted = false;
 // click, and Windows gets to handle Snap Layouts, hover and accessibility.
 const TITLEBAR_HEIGHT = 36;
 const DARK_TITLEBAR_OVERLAY = { color: '#00000000', symbolColor: '#c9c6d6', height: TITLEBAR_HEIGHT };
-const LIGHT_TITLEBAR_OVERLAY = { color: '#00000000', symbolColor: '#474354', height: TITLEBAR_HEIGHT };
 
 function logLine(message) {
   // Diagnostics live in userData/logs/aria.log. Never log request params:
@@ -115,40 +113,6 @@ function isWindowFullscreenVisual() {
 function isWindowChromeMaximized() {
   if (!mainWindow || mainWindow.isDestroyed()) return false;
   return mainWindow.isMaximized() || isWindowFullscreenVisual();
-}
-
-let windowShapeQueued = false;
-let windowShapeErrorLogged = false;
-
-// CSS can only round the web contents. DWM paints Mica behind the full
-// rectangular HWND, so the outer corners stayed square (1.1.3 bug). Apply a
-// real Win32 window region around the same 28px curve; maximize / fullscreen
-// use the full rectangle so the window snaps edge-to-edge again.
-function refreshWindowShape() {
-  if (!mainWindow || mainWindow.isDestroyed() || process.platform !== 'win32' || !BACKDROP_MATERIAL) return;
-  if (typeof mainWindow.setShape !== 'function') return;
-  try {
-    const [width, height] = mainWindow.getContentSize();
-    if (!width || !height) return;
-    const rects = isWindowChromeMaximized()
-      ? [{ x: 0, y: 0, width, height }]
-      : roundedShapeRects(width, height, WINDOW_CORNER_RADIUS);
-    mainWindow.setShape(rects);
-  } catch (error) {
-    if (!windowShapeErrorLogged) {
-      windowShapeErrorLogged = true;
-      logLine(`setShape failed: ${error?.message || error}`);
-    }
-  }
-}
-
-function scheduleWindowShape() {
-  if (windowShapeQueued || !mainWindow || mainWindow.isDestroyed()) return;
-  windowShapeQueued = true;
-  setImmediate(() => {
-    windowShapeQueued = false;
-    refreshWindowShape();
-  });
 }
 
 function friendlyError(error) {
@@ -266,6 +230,11 @@ async function invoke(method, params = {}) {
       if (!track) return null;
       const cover = store.readCover(track);
       if (!cover) return null;
+      const requestedSize = Math.round(Number(params.size) || 0);
+      if (requestedSize >= 128 && requestedSize <= 512) {
+        const thumbnail = coverThumbnailDataUrl(track, cover, requestedSize);
+        if (thumbnail) return thumbnail;
+      }
       const mime = cover.ext === 'png' ? 'image/png' : cover.ext === 'webp' ? 'image/webp' : 'image/jpeg';
       try {
         const data = fs.readFileSync(cover.file);
@@ -357,6 +326,41 @@ function startUpdateSchedule() {
   }, interval);
 }
 
+// The wall keeps hundreds of covers alive at once. 640x640 source covers
+// decoded as full bitmaps cost roughly 1.6 MB each, so the wall asks for a
+// centre-cropped 320px JPEG thumbnail instead. The result is cached on disk;
+// the full-resolution cover remains available for the now-playing / album
+// detail views. If an unusual cover cannot be decoded, the caller falls back
+// to the original cover.
+function coverThumbnailDataUrl(track, cover, size) {
+  const thumbFile = store.coverThumbPath(track.id, size);
+  try {
+    const cached = fs.readFileSync(thumbFile);
+    return `data:image/jpeg;base64,${cached.toString('base64')}`;
+  } catch { /* generate below on first use */ }
+  try {
+    const source = nativeImage.createFromBuffer(fs.readFileSync(cover.file));
+    if (source.isEmpty()) return null;
+    const { width, height } = source.getSize();
+    if (!(width > 0) || !(height > 0)) return null;
+    const side = Math.min(width, height);
+    const square = width === height
+      ? source
+      : source.crop({
+        x: Math.floor((width - side) / 2),
+        y: Math.floor((height - side) / 2),
+        width: side,
+        height: side,
+      });
+    const bytes = square.resize({ width: size, height: size, quality: 'good' }).toJPEG(82);
+    if (!bytes?.length) return null;
+    try { fs.writeFileSync(thumbFile, bytes); } catch { /* disk cache is optional */ }
+    return `data:image/jpeg;base64,${bytes.toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
 function registerIpc() {
   ipcMain.handle('aria:invoke', async (_event, method, params) => {
     try {
@@ -374,13 +378,6 @@ function registerIpc() {
     else if (action === 'maximize') {
       if (mainWindow.isMaximized()) mainWindow.unmaximize(); else mainWindow.maximize();
     } else if (action === 'close') mainWindow.close();
-  });
-  ipcMain.on('aria:window-theme', (_event, theme) => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (process.platform === 'win32') nativeTheme.themeSource = theme === 'light' ? 'light' : 'dark';
-    if (process.platform === 'win32' || process.platform === 'linux') {
-      mainWindow.setTitleBarOverlay(theme === 'light' ? LIGHT_TITLEBAR_OVERLAY : DARK_TITLEBAR_OVERLAY);
-    }
   });
 }
 
@@ -428,7 +425,6 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
     mainWindow.once('ready-to-show', () => {
       mainWindow.show();
-      scheduleWindowShape();
     });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
@@ -455,7 +451,6 @@ function createWindow() {
   const notifyWindowState = () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     sendEvent({ type: 'window', maximized: isWindowChromeMaximized() });
-    scheduleWindowShape();
   };
   for (const name of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) {
     mainWindow.on(name, notifyWindowState);

@@ -11,5 +11,4 @@ contextBridge.exposeInMainWorld('__ariaDesktop', {
     return () => ipcRenderer.removeListener('aria:event', listener);
   },
   windowControl: (action) => ipcRenderer.send('aria:window', action),
-  windowTheme: (theme) => ipcRenderer.send('aria:window-theme', theme === 'light' ? 'light' : 'dark'),
 });
