@@ -16,8 +16,9 @@ PAGES_URL = "https://liam2037.github.io/tingyu-downloads/"
 def main():
     OUT.mkdir(exist_ok=True)
     html = (SRC / "index.html").read_text(encoding="utf-8")
-    css = (SRC / "styles.css").read_text(encoding="utf-8")
+    css = (SRC / "poster-wall.css").read_text(encoding="utf-8") + "\n\n" + (SRC / "styles.css").read_text(encoding="utf-8")
     cfg = (SRC / "config.js").read_text(encoding="utf-8")
+    poster_js = (SRC / "poster-wall.js").read_text(encoding="utf-8")
     js = (SRC / "app.js").read_text(encoding="utf-8")
 
     html = html.replace(
@@ -34,22 +35,24 @@ def main():
         if p.suffix == ".woff2": mime = "font/woff2"
         return "data:" + mime + ";base64," + base64.b64encode(p.read_bytes()).decode("ascii")
 
-    # Assets can be referenced from markup and from CSS (fonts / background
-    # images). Embed them in both before inlining the stylesheet; the uploaded
-    # page stays a single self-contained HTML file with no extra requests.
-    names = set(re.findall(r"assets/([A-Za-z0-9_.-]+)", html + css))
+    # Assets can be referenced from markup, CSS, and the shared poster-wall
+    # script (the 36 classic cover tiles). Embed them everywhere before
+    # inlining; the uploaded page stays a single self-contained HTML file.
+    names = set(re.findall(r"assets/([A-Za-z0-9_./-]+)", html + css + poster_js + js))
     for n in sorted(names):
         p = SRC / "assets" / n
         if p.exists():
             uri = datauri(n)
             html = html.replace("assets/" + n, uri)
             css = css.replace("assets/" + n, uri)
+            poster_js = poster_js.replace("assets/" + n, uri)
+            js = js.replace("assets/" + n, uri)
         else:
             print("WARN missing asset:", n)
 
-    html = html.replace('<link rel="stylesheet" href="styles.css">', '<style>\n' + css + '\n</style>')
-    html = html.replace('  <script src="config.js" defer></script>\n  <script src="app.js" defer></script>\n', '')
-    html = html.replace('</body>', '<script>\n' + cfg + '\n</script>\n<script>\n' + js + '\n</script>\n</body>')
+    html = html.replace('  <link rel="stylesheet" href="poster-wall.css">\n  <link rel="stylesheet" href="styles.css">', '<style>\n' + css + '\n</style>')
+    html = html.replace('  <script src="config.js" defer></script>\n  <script src="poster-wall.js" defer></script>\n  <script src="app.js" defer></script>\n', '')
+    html = html.replace('</body>', '<script>\n' + cfg + '\n</script>\n<script>\n' + poster_js + '\n</script>\n<script>\n' + js + '\n</script>\n</body>')
 
     (OUT / "index.html").write_text(html, encoding="utf-8")
     shutil.copyfile(SRC / "assets" / "og-cover.jpg", OUT / "og-cover.jpg")
