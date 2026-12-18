@@ -83,9 +83,9 @@ h1, h2, h3, p, ul, figure { margin-top: 0; }
 
 /* Hero */
 .hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: max(860px, 100svh); padding: 148px 0 110px; overflow: hidden; background: #050811; }
-.hero-bg { position: absolute; inset: -1.5%; z-index: -3; width: 103%; height: 103%; object-fit: cover; filter: saturate(0.92) brightness(0.67); animation: heroDrift 28s ease-in-out infinite alternate; }
+.hero-bg { position: absolute; top: -1.5%; right: -1.5%; bottom: -1.5%; left: -1.5%; inset: -1.5%; z-index: -3; width: 103%; height: 103%; object-fit: cover; filter: saturate(0.92) brightness(0.67); animation: heroDrift 28s ease-in-out infinite alternate; }
 @keyframes heroDrift { from { transform: scale(1.02) translate3d(0, 0, 0); } to { transform: scale(1.075) translate3d(-1.1%, -1.2%, 0); } }
-.hero-shade { position: absolute; inset: 0; z-index: -2; background: linear-gradient(90deg, #050811 2%, rgba(5, 8, 17, 0.97) 24%, rgba(5, 8, 17, 0.84) 43%, rgba(5, 8, 17, 0.33) 69%, rgba(5, 8, 17, 0.17) 100%), linear-gradient(180deg, rgba(5, 8, 17, 0.62) 0%, rgba(5, 8, 17, 0.05) 27%, rgba(5, 8, 17, 0.1) 72%, #050811 100%); }
+.hero-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: -2; background: linear-gradient(90deg, #050811 2%, rgba(5, 8, 17, 0.97) 24%, rgba(5, 8, 17, 0.84) 43%, rgba(5, 8, 17, 0.33) 69%, rgba(5, 8, 17, 0.17) 100%), linear-gradient(180deg, rgba(5, 8, 17, 0.62) 0%, rgba(5, 8, 17, 0.05) 27%, rgba(5, 8, 17, 0.1) 72%, #050811 100%); }
 .hero-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); align-items: center; gap: 28px; width: min(1240px, calc(100% - 48px)); }
 .hero-copy { position: relative; z-index: 4; max-width: 650px; }
 .hero h1 { margin: 24px 0 26px; color: #faf7f2; font-size: clamp(62px, 7.15vw, 100px); font-weight: 900; line-height: 0.96; letter-spacing: -0.065em; text-shadow: 0 14px 44px rgba(0, 0, 0, 0.3); }
@@ -155,9 +155,9 @@ h1, h2, h3, p, ul, figure { margin-top: 0; }
 .feature-cover { background: radial-gradient(120% 120% at 100% 0%, rgba(169, 154, 255, 0.14), transparent 60%), #131526; }
 .feature-cover .feature-icon { color: var(--violet); }
 .feature-wall { grid-column: span 12; min-height: 300px; padding: 34px 36px; align-items: flex-start; justify-content: flex-end; background: #0a101c; }
-.feature-wall > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 58%; opacity: 0.7; transition: transform 0.6s var(--ease); }
+.feature-wall > img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 58%; opacity: 0.7; transition: transform 0.6s var(--ease); }
 .feature-wall:hover > img { transform: scale(1.035); }
-.feature-wall-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 8, 17, 0.95) 0%, rgba(5, 8, 17, 0.80) 28%, rgba(5, 8, 17, 0.26) 58%, rgba(5, 8, 17, 0.10) 100%), linear-gradient(0deg, rgba(5, 8, 17, 0.6), transparent 50%); }
+.feature-wall-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; background: linear-gradient(90deg, rgba(5, 8, 17, 0.95) 0%, rgba(5, 8, 17, 0.80) 28%, rgba(5, 8, 17, 0.26) 58%, rgba(5, 8, 17, 0.10) 100%), linear-gradient(0deg, rgba(5, 8, 17, 0.6), transparent 50%); }
 .feature-wall .feature-no { top: 30px; right: 34px; }
 .feature-wall-copy { position: relative; z-index: 1; width: 53%; }
 .feature-wall h3 { font-size: clamp(28px, 3.3vw, 48px); margin-bottom: 11px; }
@@ -200,8 +200,8 @@ h1, h2, h3, p, ul, figure { margin-top: 0; }
 
 /* Wall showcase */
 .showcase { position: relative; isolation: isolate; overflow: hidden; min-height: 100svh; display: flex; align-items: center; margin-top: 25px; padding: 140px 0 110px; background: #050811; scroll-margin-top: 0; }
-.showcase-bg { position: absolute; inset: 0; z-index: -3; width: 100%; height: 100%; object-fit: cover; opacity: 0.66; filter: saturate(0.8); }
-.showcase-shade { position: absolute; inset: 0; z-index: -2; background: linear-gradient(90deg, rgba(5, 8, 17, 0.98) 0%, rgba(5, 8, 17, 0.93) 28%, rgba(5, 8, 17, 0.58) 56%, rgba(5, 8, 17, 0.37) 100%), linear-gradient(180deg, #050811 0%, transparent 25%, transparent 73%, #050811 100%); }
+.showcase-bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: -3; width: 100%; height: 100%; object-fit: cover; opacity: 0.66; filter: saturate(0.8); }
+.showcase-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: -2; background: linear-gradient(90deg, rgba(5, 8, 17, 0.98) 0%, rgba(5, 8, 17, 0.93) 28%, rgba(5, 8, 17, 0.58) 56%, rgba(5, 8, 17, 0.37) 100%), linear-gradient(180deg, #050811 0%, transparent 25%, transparent 73%, #050811 100%); }
 .showcase-inner { display: flex; flex-direction: column; justify-content: space-between; min-height: calc(100svh - 250px); }
 .showcase-copy { max-width: 690px; }
 .showcase-copy .section-title { font-size: clamp(50px, 7vw, 106px); line-height: 0.98; margin-bottom: 27px; }
@@ -521,6 +521,10 @@ h1, h2, h3, p, ul, figure { margin-top: 0; }
 /* ------------------------------------------------------------------ */
 
 .hero-bg.poster-hero-bg {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -531,6 +535,27 @@ h1, h2, h3, p, ul, figure { margin-top: 0; }
   background: #070a12;
   pointer-events: none;
 }
+/* 静态兜底图：正常浏览器由 JS 立刻换成 .poster-card 动态墙；
+   极老的手机浏览器（没有 aspect-ratio / container queries 或 JS 失败）仍能看到封面。 */
+.poster-wall-fallback {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-image: url("assets/poster-wall-fallback.webp");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.poster-hero-bg .poster-wall-fallback { filter: saturate(0.86) contrast(1.035) brightness(0.64); }
+.feature-wall-live .poster-wall-fallback { filter: saturate(.94) contrast(1.035) brightness(.7); }
+.showcase-live-wall .poster-wall-fallback { filter: saturate(.93) contrast(1.035) brightness(.68); }
 .nowrap { white-space: nowrap; }
 .poster-hero-bg .poster-theater {
   filter: saturate(0.86) contrast(1.035) brightness(0.64);
@@ -538,6 +563,10 @@ h1, h2, h3, p, ul, figure { margin-top: 0; }
 .poster-hero-bg::after {
   content: "";
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 2;
   pointer-events: none;
@@ -571,6 +600,10 @@ h1, h2, h3, p, ul, figure { margin-top: 0; }
    stream as the hero and the desktop empty state — no old gradient artwork. */
 .feature-wall-live {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 0;
   overflow: hidden;
@@ -595,6 +628,10 @@ h1, h2, h3, p, ul, figure { margin-top: 0; }
 .showcase-live-wall::after {
   content: "";
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   pointer-events: none;
   background: linear-gradient(180deg, rgba(5, 8, 17, .22) 0%, rgba(5, 8, 17, .03) 30%, rgba(5, 8, 17, .12) 74%, rgba(5, 8, 17, .34) 100%);
@@ -611,6 +648,10 @@ body.site-poster-open { overflow: hidden; }
 .site-poster-picker[hidden] { display: none; }
 .site-poster-picker {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 260;
   display: flex;
@@ -620,6 +661,10 @@ body.site-poster-open { overflow: hidden; }
 }
 .site-poster-picker-scrim {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   background: rgba(2, 5, 11, 0.76);
   -webkit-backdrop-filter: blur(18px) saturate(120%);
@@ -767,7 +812,9 @@ body.site-poster-open { overflow: hidden; }
     background: linear-gradient(180deg, rgba(5, 8, 17, 0.83) 0%, rgba(5, 8, 17, 0.80) 35%, rgba(5, 8, 17, 0.74) 66%, #050811 100%);
   }
   .hero-bg.poster-hero-bg .poster-theater { filter: saturate(0.84) brightness(0.58); }
+  .hero-bg.poster-hero-bg .poster-wall-fallback { filter: saturate(0.84) brightness(0.58); }
   .showcase-live-wall .poster-theater { filter: saturate(0.9) brightness(0.58); }
+  .showcase-live-wall .poster-wall-fallback { filter: saturate(0.9) brightness(0.58); }
   .showcase-shade {
     background: linear-gradient(180deg, rgba(5, 8, 17, .93) 0%, rgba(5, 8, 17, .88) 42%, rgba(5, 8, 17, .80) 72%, #050811 100%);
   }

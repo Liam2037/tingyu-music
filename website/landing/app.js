@@ -227,7 +227,7 @@
     function setPickerBusy(busy) {
       if (dropZone) dropZone.classList.toggle('is-busy', busy);
       if (chooseButton) chooseButton.disabled = busy;
-      const title = dropZone?.querySelector('.site-poster-drop-copy strong');
+      const title = dropZone ? dropZone.querySelector('.site-poster-drop-copy strong') : null;
       if (title) title.textContent = busy ? '正在整理照片…' : '从你的设备选择照片';
     }
 
@@ -239,7 +239,7 @@
       picker.hidden = false;
       document.body.classList.add('site-poster-open');
       $$('[data-poster-open]').forEach((el) => el.setAttribute('aria-expanded', 'true'));
-      window.requestAnimationFrame(() => pickerPanel?.focus({ preventScroll: true }));
+      window.requestAnimationFrame(() => { if (pickerPanel) pickerPanel.focus({ preventScroll: true }); });
     }
 
     function closePicker() {
@@ -272,7 +272,7 @@
           showPickerMessage(`未添加照片：${result.skipped[0].reason || '文件无法读取'}`, true);
         }
       } catch (error) {
-        showPickerMessage(error?.message || '添加照片失败，请稍后再试。', true);
+        showPickerMessage((error && error.message) || '添加照片失败，请稍后再试。', true);
       } finally {
         setPickerBusy(false);
       }
@@ -319,7 +319,7 @@
       dropZone.addEventListener('drop', (event) => {
         event.preventDefault();
         dropZone.classList.remove('is-dragover');
-        handlePickedFiles(event.dataTransfer?.files);
+        handlePickedFiles(event.dataTransfer ? event.dataTransfer.files : null);
       });
     }
     if (resetButton) {
@@ -333,7 +333,7 @@
           showPickerMessage(`已恢复 ${builtin.length} 张 80、90 年代华语经典唱片封面。`, false);
         } catch (error) {
           resetButton.disabled = false;
-          showPickerMessage(error?.message || '恢复内置海报失败，请稍后再试。', true);
+          showPickerMessage((error && error.message) || '恢复内置海报失败，请稍后再试。', true);
         }
       });
     }
@@ -351,7 +351,7 @@
           showPickerMessage(custom.length ? '已移除这张照片。' : `已移除全部自定义照片，恢复 ${builtin.length} 张经典封面。`, false);
         } catch (error) {
           button.disabled = false;
-          showPickerMessage(error?.message || '移除照片失败，请稍后再试。', true);
+          showPickerMessage((error && error.message) || '移除照片失败，请稍后再试。', true);
         }
       });
     }

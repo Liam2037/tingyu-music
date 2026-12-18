@@ -1,9 +1,14 @@
 /* 听屿 · 动态海报墙 — shared by the desktop app and the public site. */
 .poster-theater {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   display: grid;
   grid-template-columns: repeat(var(--poster-cols, 10), minmax(0, 1fr));
+  grid-gap: var(--poster-gap, 12px);
   gap: var(--poster-gap, 12px);
   overflow: hidden;
   pointer-events: none;
@@ -46,7 +51,10 @@
   display: block;
   flex: none;
   width: 100%;
-  aspect-ratio: 3 / 4;
+  /* 3:4 照片卡：padding 百分比相对宽度计算，老手机浏览器没有
+     aspect-ratio 时也有高度；内层图片均为绝对定位，不受影响。 */
+  height: 0;
+  padding-bottom: 133.3333%;
   margin: 0 0 var(--poster-gap, 12px);
   overflow: hidden;
   border-radius: clamp(10px, 1.15vw, 18px);
@@ -58,6 +66,10 @@
 }
 .poster-card-img {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   display: block;
   width: 100%;
@@ -69,6 +81,10 @@
 }
 .poster-card-wash {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 1;
   pointer-events: none;
@@ -79,6 +95,10 @@
 .poster-card::after {
   content: "";
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 1;
   pointer-events: none;
@@ -198,7 +218,8 @@
   box-shadow: 0 0 6px var(--poster-accent, #ffb27e);
 }
 .poster-card--cover {
-  aspect-ratio: 1 / 1;
+  /* 方形经典封面：用 padding 撑出 1:1，兼容不支持 aspect-ratio 的手机浏览器。 */
+  padding-bottom: 100%;
   border-radius: clamp(9px, 1vw, 15px);
 }
 .poster-card--cover .poster-card-img {
@@ -208,7 +229,7 @@
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), transparent 23%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
-.poster-theater--compact .poster-card--cover { border-radius: 7px; aspect-ratio: 1 / 1; }
+.poster-theater--compact .poster-card--cover { border-radius: 7px; padding-bottom: 100%; }
 
 @media (max-width: 1880px) {
   .poster-theater { --poster-cols: 9; }
