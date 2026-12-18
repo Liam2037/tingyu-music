@@ -35,14 +35,15 @@ def main() -> None:
 
     # Desktop renderer, Windows shortcuts and Windows PE resources.
     RENDERER_ASSETS.mkdir(parents=True, exist_ok=True)
-    save_png(master, RENDERER_ASSETS / "icon.png")
     icon512 = master.resize((512, 512), Image.Resampling.LANCZOS)
+    # The renderer only shows the icon at <=72 CSS px, so a 512px source keeps
+    # it sharp without shipping the 1 MB 1024px master in the app payload.
+    save_png(icon512, RENDERER_ASSETS / "icon.png")
     icon512.save(
         RENDERER_ASSETS / "icon.ico",
         format="ICO",
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
-    save_png(icon512, RENDERER_ASSETS / "icon-512.png")
     save_png(master, ROOT / "assets" / "icon-master.png")
 
     print("Generated Tingyu icons:")

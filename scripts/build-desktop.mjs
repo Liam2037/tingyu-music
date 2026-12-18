@@ -63,6 +63,21 @@ fs.cpSync(electronRuntime, WIN_UNPACKED, { recursive: true });
 const resourcesDir = path.join(WIN_UNPACKED, 'resources');
 const defaultAsar = path.join(resourcesDir, 'default_app.asar');
 if (fs.existsSync(defaultAsar)) fs.rmSync(defaultAsar, { force: true });
+// Chromium ships 55 locale packs (~49 MB). This is a Chinese Windows-only
+// desktop client; keep the Chinese locales plus English fallback and drop the
+// other 51 packs. It does not change any UI or functionality.
+const KEEP_LOCALES = new Set(['zh-CN.pak', 'zh-TW.pak', 'en-US.pak', 'en-GB.pak']);
+const localesDir = path.join(WIN_UNPACKED, 'locales');
+if (fs.existsSync(localesDir)) {
+  for (const entry of fs.readdirSync(localesDir)) {
+    if (entry.endsWith('.pak') && !KEEP_LOCALES.has(entry)) fs.rmSync(path.join(localesDir, entry), { force: true });
+  }
+}
+// Electron ships Dawn's DirectX shader compiler for WebGPU. This player has no
+// WebGPU/WebGL feature (its wall and visualizer are DOM/CSS and Canvas 2D), so
+// the 24.6 MB DLL is dead payload. The normal D3D11/ANGLE DLLs stay intact.
+const dxCompiler = path.join(WIN_UNPACKED, 'dxcompiler.dll');
+if (fs.existsSync(dxCompiler)) fs.rmSync(dxCompiler, { force: true });
 const exeName = '听屿音乐.exe';
 const exePath = path.join(WIN_UNPACKED, exeName);
 fs.renameSync(path.join(WIN_UNPACKED, 'electron.exe'), exePath);
