@@ -156,7 +156,7 @@
 >
 > Windows 安装器内置一个很小的临时目录引导器：即使从受限的桌面环境直接点开安装文件，也会自动使用自己的可写临时目录，不需要你修改系统 `TEMP`，不会再出现 NSIS「Error writing temporary file」。请使用带该修复的最新安装包（SHA-256 见[发布说明](docs/RELEASE-NOTES.md)）。
 >
-> **当前最新 Windows 安装包（1.2.1）**：`Tingyu-Music-Setup-1.2.1.exe`（本地构建位于 [`release/`](release)），约 112.2 MB。打开软件即可看到由 36 张 80、90 年代华语经典唱片封面组成的动态空场背景，可添加自己的照片；「声音」已挪到「播放队列」下面，文字恢复白色、图标换成淡珊瑚色，二级面板可独立滚动且点 X 即关。精确字节数与 SHA-256 以 `release/latest.json` 和 [1.2.1 更新说明](docs/RELEASE-NOTES-1.2.1.md) 为准。云更新源上传后，已安装旧版的用户可在应用内「检查更新」升级到 1.2.1。
+> **当前最新 Windows 安装包（1.2.1）**：`Tingyu-Music-Setup-1.2.1.exe`（本地构建位于 [`release/`](release)，并已上传腾讯云 COS 更新源），约 112.2 MB。打开软件即可看到由 36 张 80、90 年代华语经典唱片封面组成的动态空场背景，可添加自己的照片；「声音」已挪到「播放队列」下面，文字恢复白色、图标换成淡珊瑚色，二级面板可独立滚动且点 X 即关。精确字节数与 SHA-256 以 `release/latest.json` 和 [1.2.1 更新说明](docs/RELEASE-NOTES-1.2.1.md) 为准。已安装旧版的用户可在应用内「检查更新」升级到 1.2.1。
 >
 > **安装时提示「不能打开要写入的文件：……\LICENSE」？** 不要直接在 `D:\音乐APP\release` 里运行安装包——该工作区受 DSH 沙箱管理，从里面启动的程序只能写回工作区。从桌面或「下载」里的 `.exe` 副本运行即可（当前用户安装位置以 `HKCU\Software\TingyuMusic\InstallDir` 为准）。
 
@@ -164,7 +164,7 @@
 
 Windows 版现在已经内置轻量在线更新：启动后约 4 秒自动检查，运行中每 4 小时再检查一次；发现新版本会弹窗提示，下载时显示进度，完成后校验大小与 SHA-256，点「重启并更新」即退出旧版、静默覆盖安装并自动重新打开新版。左下角有「检查更新」入口，窄窗口时右上角有更新图标。**不需要后端服务器**，只需要一个静态 HTTPS 地址放 `latest.json` 和安装包（对象存储 + CDN 即可）。
 
-**当前已启用**：更新清单地址为 `https://tingyu-music-update-1256742646.cos.ap-guangzhou.myqcloud.com/tingyu/latest.json`（腾讯云 COS，公有读私有写，默认 HTTPS 域名，无 CDN/域名费用），Ed25519 清单签名公钥已写入 [`src/main/update-config.js`](src/main/update-config.js)。签名私钥保存在 `secrets/tingyu-update-private.pem`，**不要上传或发给别人，请备份**。截至 2026-12-18，本地 `release/latest.json` 已生成 **1.2.1** 签名清单；安装包与清单的本地构建、签名和验证结果见 [1.2.1 更新说明](docs/RELEASE-NOTES-1.2.1.md)，上传 COS / GitHub 后才会对公网生效。
+**当前已启用**：更新清单地址为 `https://tingyu-music-update-1256742646.cos.ap-guangzhou.myqcloud.com/tingyu/latest.json`（腾讯云 COS，公有读私有写，默认 HTTPS 域名，无 CDN/域名费用），Ed25519 清单签名公钥已写入 [`src/main/update-config.js`](src/main/update-config.js)。签名私钥保存在 `secrets/tingyu-update-private.pem`，**不要上传或发给别人，请备份**。截至 2026-12-18，`release/latest.json` 已生成并上传 **1.2.1** 签名清单（公网 version=1.2.1、size=117,674,496、SHA-256 `F7AA…D38A`；下载实测与本地哈希一致）；两个 GitHub Pages 官网和主仓库也已同步，详见 [1.2.1 更新说明](docs/RELEASE-NOTES-1.2.1.md)。
 
 以后每次发版：
 
