@@ -16,7 +16,7 @@
     "test:update": "node tests/e2e/update.e2e.mjs",
     "test:ui": "node tests/e2e/window-controls.mjs && node tests/e2e/ui-stability.mjs",
     "test:poster": "node tests/e2e/poster-theater.e2e.mjs",
-    "test:site": "node tests/e2e/site-poster.e2e.mjs",
+    "test:site": "node tests/e2e/site-poster.e2e.mjs && node tests/e2e/site-poster-legacy.e2e.mjs",
     "test:pages": "node tests/e2e/github-site-local.e2e.mjs",
     "fixtures": "python scripts/generate-fixtures.py",
     "desktop:build": "node scripts/build-desktop.mjs",
