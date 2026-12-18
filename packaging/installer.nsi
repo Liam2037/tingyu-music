@@ -1,5 +1,6 @@
 Unicode true
-SetCompressor zlib
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
 Name "听屿音乐"
 Caption "安装 听屿音乐"
 BrandingText "听屿音乐 · 无损音乐，NAS 直连"
@@ -45,6 +46,12 @@ Section "听屿音乐" SecMain
   SetShellVarContext current
   SetOutPath "$INSTDIR"
   SetOverwrite on
+  ; Upgrades overwrite files in place. Clear payload folders/files that newer
+  ; builds no longer ship (the 51 unused Chromium locale packs, the removed
+  ; WebGPU compiler, and stale renderer assets) so an update also gets smaller.
+  RMDir /r "$INSTDIR\locales"
+  RMDir /r "$INSTDIR\resources\app"
+  Delete "$INSTDIR\dxcompiler.dll"
   File /r "{{APP_SOURCE}}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall Tingyu Music.exe"
   CreateDirectory "$SMPROGRAMS\听屿音乐"
