@@ -40,7 +40,6 @@
     lists: {},
     scan: null,
     scanTimer: null,
-    theme: 'dark',
     expanded: false,
     queueOpen: false,
     modal: null,
@@ -57,9 +56,6 @@
     lyricActive: -1,
     prefetchTimer: null,
     prefetching: new Set(),
-    heroPick: null,
-    heroPickDay: '',
-    posterIndex: 0,
     update: null,
     updateReadyPromptedFor: '',
   };
@@ -106,6 +102,7 @@
       subtitle: options.subtitle || track.artist,
       seed: options.seed || track.id,
       className: options.className || '',
+      minimal: Boolean(options.minimal),
     });
   }
   function albumCover(album, extraClass = '') {
@@ -195,9 +192,7 @@
     const head = `<div class="np-lyrics-head"><span class="np-pill">${ICON('list', 13)} 歌词</span><span class="np-lyrics-source">${lyrics.loading ? '正在获取…' : lyrics.error ? '加载失败' : lyricSourceLabel(lyrics.source)}${lyrics.synced ? ' · 同步滚动' : ''}</span></div>`;
     if (lyrics.loading) return `${head}<div class="np-lyrics-body"><div class="lyric-state"><span class="spinner"></span><span>正在加载歌词…</span></div></div>`;
     if (lyrics.error) return `${head}<div class="np-lyrics-body"><div class="lyric-state"><span>歌词加载失败：${esc(lyrics.error)}</span><button class="btn small" type="button" data-action="reload-lyrics">${ICON('refresh', 14)} 重试</button></div></div>`;
-    const noLyricHint = S.platform === 'android'
-      ? 'Android 版目前仅支持飞牛音乐在线歌词，本地/SMB/WebDAV 的 .lrc 歌词暂未支持。'
-      : '飞牛音乐、同目录 .lrc 和在线歌词库里暂时没有匹配到这首歌。可以到侧栏「扫描封面歌词」再试一次。';
+    const noLyricHint = '飞牛音乐、同目录 .lrc 和在线歌词库里暂时没有匹配到这首歌。可以到侧栏「扫描封面歌词」再试一次。';
     if (!lyrics.lines || !lyrics.lines.length) return `${head}<div class="np-lyrics-body"><div class="lyric-state"><span>这首歌暂时没有歌词。</span><span class="lyric-state-sub">${noLyricHint}</span></div></div>`;
     const body = lyrics.lines.map((line, index) => line.time != null
       ? `<button class="lyric-line" type="button" data-action="lyric-seek" data-time="${line.time}" data-lyric-index="${index}" title="点击跳到这一句">${esc(line.text)}</button>`
@@ -317,11 +312,6 @@
 
   function npPaletteVars(palette, coverUrl) {
     return `--np-c1:${palette.c1};--np-c2:${palette.c2};--np-c3:${palette.c3};--np-base1:${palette.base1};--np-base2:${palette.base2};--np-glow1:${palette.glow1};--np-glow2:${palette.glow2};${coverUrl ? `--np-cover:url("${coverUrl}");` : ''}`;
-  }
-
-  function currentNpPalette(track) {
-    const entry = track ? NP_PALETTE_CACHE.get(track.id) : null;
-    return entry ? entry.palette : fallbackNpPalette(track);
   }
 
   function extractNpPaletteFromUrl(url) {
@@ -451,10 +441,6 @@
     return list;
   }
 
-  function tracksForList(listKey) {
-    return (S.lists[listKey] || []).map((id) => S.tracksById.get(id)).filter(Boolean);
-  }
-
   /* ------------------------------------------------------------------ */
   /* Reusable view fragments                                             */
   /* ------------------------------------------------------------------ */
@@ -504,10 +490,6 @@
       <div class="album-card-meta">${esc(album.artist)}${album.year ? ` · ${album.year}` : ''}</div>
       <div class="album-card-sub">${album.tracks.length} 首 · ${esc(U.qualityMeta(bestTrack(album.tracks)).label)}</div>
     </div>`;
-  }
-
-  function statCard(iconName, tone, value, label) {
-    return `<div class="stat-card"><div class="stat-icon ${tone}">${ICON(iconName, 18)}</div><div class="stat-text"><div class="stat-value">${esc(value)}</div><div class="stat-label">${esc(label)}</div></div></div>`;
   }
 
   function pageHead(titleHtml, subHtml, actionsHtml = '') {
@@ -574,242 +556,6 @@
     </section>`;
   }
 
-  function seededShuffle(items, seed) {
-    let state = seed >>> 0;
-    const rand = () => {
-      state = (state + 0x6D2B79F5) >>> 0;
-      let t = state;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-    const arr = items.slice();
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
-    }
-    return arr;
-  }
-
-  function dailyPosterTracks(limit = 48) {
-    if (!S.tracks.length) return [];
-    // A fresh session gets a fresh shuffle. The picks stay stable while this
-    // window is open, and change again automatically on the next app launch.
-    if (Array.isArray(S.heroPick) && S.heroPick.length) return S.heroPick.slice(0, limit);
-    const pool = S.tracks.filter((track) => track && track.id);
-    const long = pool.filter((track) => (Number(track.durationMs) || 0) >= 30000);
-    const withCover = long.filter((track) => track.cover);
-    const base = withCover.length >= 4 ? withCover : (long.length ? long : pool);
-    const seen = new Set();
-    const unique = [];
-    for (const track of base) {
-      const key = U.albumKey(track);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      unique.push(track);
-    }
-    const candidates = unique.length >= 2 ? unique : base;
-    let previousSignature = '';
-    try { previousSignature = localStorage.getItem('aria.poster.lastSignature') || ''; } catch { /* ignore */ }
-    let picks = [];
-    let signature = '';
-    for (let attempt = 0; attempt < 8; attempt++) {
-      let seed = U.hashString(`${Date.now()}|${Math.random()}|${attempt}|${candidates.length}`);
-      seed = (seed ^ (seed >>> 16)) >>> 0;
-      seed = Math.imul(seed, 0x45d9f3b) >>> 0;
-      seed = (seed ^ (seed >>> 16)) >>> 0;
-      picks = seededShuffle(candidates, seed).slice(0, Math.min(limit, candidates.length));
-      signature = picks.slice(0, 8).map((track) => track.id).join('|');
-      if (signature !== previousSignature) break;
-    }
-    try { localStorage.setItem('aria.poster.lastSignature', signature); } catch { /* ignore */ }
-    S.heroPick = picks;
-    S.posterIndex = 0;
-    return picks;
-  }
-
-  function posterSheetVars(delta) {
-    if (delta === 0) return { '--tx': '0%', '--tz': '36px', '--ry': '0deg', '--sc': '1', '--op': '1', '--zi': '60', '--shade': '0' };
-    if (delta > 0) {
-      const d = Math.min(delta, 8);
-      return {
-        '--tx': `${7 + d * 4.6}%`,
-        '--tz': `${-d * 14}px`,
-        '--ry': `${-(4 + d * 2.7)}deg`,
-        '--sc': `${Math.max(0.82, 1 - d * 0.022)}`,
-        '--op': delta > 7 ? '0' : '1',
-        '--zi': String(59 - d),
-        '--shade': `${Math.min(0.36, d * 0.08)}`,
-      };
-    }
-    const d = Math.min(Math.abs(delta), 3);
-    return {
-      '--tx': d === 1 ? '-58%' : '-84%',
-      '--tz': '-50px',
-      '--ry': d === 1 ? '-108deg' : '-120deg',
-      '--sc': '0.9',
-      '--op': '0',
-      '--zi': String(8 - d),
-      '--shade': '0',
-    };
-  }
-
-  function posterSheetStyle(delta) {
-    return Object.entries(posterSheetVars(delta)).map(([key, value]) => `${key}:${value}`).join(';');
-  }
-
-  function posterBookHtml(tracks) {
-    if (!Array.isArray(tracks) || !tracks.length) return '';
-    const current = Math.max(0, Math.min(tracks.length - 1, Number(S.posterIndex) || 0));
-    S.posterIndex = current;
-    return `<section class="poster-book-stage" aria-label="每日推荐海报">
-      <div class="poster-book" id="poster-book" tabindex="0" role="group" aria-roledescription="carousel" aria-label="每日推荐海报：滚轮或左右滑动翻页，点击最前面的海报播放" data-index="${current}">
-        ${tracks.map((track, index) => {
-          const delta = index - current;
-          return `<button class="poster-sheet${delta === 0 ? ' is-active' : ''}" type="button" data-action="hero-play" data-id="${escapeAttr(track.id)}" data-index="${index}" data-offset="${delta}" ${delta === 0 ? 'tabindex="0"' : 'tabindex="-1"'} aria-hidden="${delta === 0 ? 'false' : 'true'}" style="${posterSheetStyle(delta)};will-change:${Math.abs(delta) <= 5 ? 'transform,opacity' : 'auto'}" title="今日推荐 · ${escapeAttr(track.title)} · ${escapeAttr(track.artist)} — 点击播放" aria-label="今日推荐：${escapeAttr(track.title)} - ${escapeAttr(track.artist)}，点击播放"><span class="poster-sheet-art">${trackCover(track, { title: track.album || track.title })}</span></button>`;
-        }).join('')}
-      </div>
-    </section>`;
-  }
-
-  function applyPosterBook(book, index) {
-    if (!book) return;
-    const cards = [...book.querySelectorAll('.poster-sheet')];
-    if (!cards.length) return;
-    const current = Math.max(0, Math.min(cards.length - 1, Number(index) || 0));
-    S.posterIndex = current;
-    book.dataset.index = String(current);
-    cards.forEach((card, cardIndex) => {
-      const delta = cardIndex - current;
-      card.dataset.offset = String(delta);
-      card.classList.toggle('is-active', delta === 0);
-      card.tabIndex = delta === 0 ? 0 : -1;
-      card.setAttribute('aria-hidden', delta === 0 ? 'false' : 'true');
-      card.style.willChange = Math.abs(delta) <= 5 ? 'transform, opacity' : 'auto';
-      const vars = posterSheetVars(delta);
-      for (const [key, value] of Object.entries(vars)) card.style.setProperty(key, value);
-    });
-  }
-
-  const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-
-  function homeGreetingHtml() {
-    return `<div class="home-greeting"><div class="home-greeting-title">今天想听点什么</div></div>`;
-  }
-
-  function dailyPickHtml(picks) {
-    if (!Array.isArray(picks) || !picks.length) return '';
-    const artists = [];
-    for (const track of picks) {
-      const name = track.artist || '未知艺术家';
-      if (!artists.includes(name)) artists.push(name);
-      if (artists.length >= 3) break;
-    }
-    const coverStack = picks.slice(0, 3).map((track, index) => `<span class="daily-pick-cover daily-pick-cover-${index}">${trackCover(track, { title: track.album || track.title })}</span>`).join('');
-    const preview = picks.slice(0, 3).map((track, index) => `<button class="daily-pick-row" type="button" data-action="hero-play" data-id="${escapeAttr(track.id)}" title="播放 ${escapeAttr(track.title)} · ${escapeAttr(track.artist)}"><span class="daily-pick-num">${String(index + 1).padStart(2, '0')}</span><span class="daily-pick-row-text"><span class="daily-pick-row-title">${esc(track.title)}</span><span class="daily-pick-row-artist">${esc(track.artist)}</span></span></button>`).join('');
-    return `<section class="daily-pick liquid-glass" aria-label="每日推荐">
-      <div class="daily-pick-copy">
-        <h1 class="daily-pick-title">每日推荐</h1>
-        <div class="daily-pick-sub">${esc(artists.join(' / '))}${picks.length > 3 ? ' 等' : ''} ${picks.length} 首 · 来自你的音乐资料库</div>
-        <div class="daily-pick-actions"><button class="btn accent daily-play-btn" type="button" data-action="daily-play">${ICON('play', 17)} 播放</button></div>
-      </div>
-      <div class="daily-pick-list" aria-label="推荐曲目预览">${preview}</div>
-      <div class="daily-pick-stack" aria-hidden="true">${coverStack}</div>
-    </section>`;
-  }
-
-  let posterAutoTimer = 0;
-
-  function stopPosterAuto() {
-    if (posterAutoTimer) {
-      window.clearTimeout(posterAutoTimer);
-      posterAutoTimer = 0;
-    }
-  }
-
-  function bindPosterBook() {
-    const book = document.querySelector('#poster-book');
-    if (!book || book.dataset.bound === '1') return;
-    book.dataset.bound = '1';
-    const total = book.querySelectorAll('.poster-sheet').length;
-    const current = () => Math.max(0, Math.min(total - 1, Number(book.dataset.index) || 0));
-    const flipTo = (target) => {
-      const from = current();
-      const next = Math.max(0, Math.min(total - 1, target));
-      if (next === from) return false;
-      applyPosterBook(book, next);
-      return true;
-    };
-    const scheduleAuto = () => {
-      stopPosterAuto();
-      if (!book.isConnected || total < 2) return;
-      posterAutoTimer = window.setTimeout(() => {
-        posterAutoTimer = 0;
-        if (!book.isConnected) return;
-        if (document.hidden || S.expanded) { scheduleAuto(); return; }
-        const cur = current();
-        flipTo(cur + 1 >= total ? 0 : cur + 1);
-        scheduleAuto();
-      }, 3600);
-    };
-    let wheelAccum = 0;
-    let wheelLocked = false;
-    let wheelUnlockTimer = 0;
-    let suppressClick = false;
-    const holdWheelGesture = () => {
-      wheelLocked = true;
-      window.clearTimeout(wheelUnlockTimer);
-      wheelUnlockTimer = window.setTimeout(() => { wheelLocked = false; wheelAccum = 0; }, 480);
-    };
-    book.addEventListener('wheel', (event) => {
-      if (event.ctrlKey) return;
-      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-      if (!delta) return;
-      const direction = delta > 0 ? 1 : -1;
-      const cur = current();
-      // At the first/last poster let the wheel continue scrolling the page.
-      if ((direction > 0 && cur >= total - 1) || (direction < 0 && cur <= 0)) return;
-      event.preventDefault();
-      // One page per wheel / trackpad gesture: keep the lock alive while
-      // wheel events keep coming, and release it only after a short pause.
-      if (wheelLocked) { holdWheelGesture(); return; }
-      wheelAccum += delta;
-      if (Math.abs(wheelAccum) >= 16) {
-        wheelAccum = 0;
-        if (flipTo(cur + direction)) { holdWheelGesture(); scheduleAuto(); }
-      }
-    }, { passive: false });
-    let dragStart = null;
-    book.addEventListener('pointerdown', (event) => {
-      if (event.button !== undefined && event.button !== 0) return;
-      dragStart = { x: event.clientX, y: event.clientY };
-    });
-    book.addEventListener('pointerup', (event) => {
-      if (!dragStart) return;
-      const dx = event.clientX - dragStart.x;
-      const dy = event.clientY - dragStart.y;
-      dragStart = null;
-      if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)) {
-        if (flipTo(current() + (dx < 0 ? 1 : -1))) scheduleAuto();
-        suppressClick = true;
-        window.setTimeout(() => { suppressClick = false; }, 0);
-      }
-    });
-    book.addEventListener('pointercancel', () => { dragStart = null; });
-    book.addEventListener('click', (event) => {
-      if (!suppressClick) return;
-      suppressClick = false;
-      event.preventDefault();
-      event.stopPropagation();
-    }, true);
-    book.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowRight') { event.preventDefault(); if (flipTo(current() + 1)) scheduleAuto(); }
-      else if (event.key === 'ArrowLeft') { event.preventDefault(); if (flipTo(current() - 1)) scheduleAuto(); }
-    });
-    applyPosterBook(book, current());
-    scheduleAuto();
-  }
-
   // Kugou Wave-inspired album wall: six narrow columns of varied-height covers.
   // Columns drift slowly in opposite directions like little trains (CSS only);
   // every column is duplicated so the loops are seamless, and the boats keep
@@ -866,7 +612,7 @@
     const current = Boolean(currentId && currentId === track.id);
     const cloneAttr = duplicate ? ' data-duplicate="1" tabindex="-1" aria-hidden="true"' : ` data-index="${index}"`;
     const iconName = current && isPlaying ? 'pause' : 'play';
-    return `<button class="wall-tile${current ? ' is-current' : ''}" type="button" data-action="hero-play" data-id="${escapeAttr(track.id)}" data-track-index="${index}"${cloneAttr} title="${escapeAttr(track.title)} · ${escapeAttr(track.artist)} — 点击播放" aria-label="唱片墙：${escapeAttr(track.title)} - ${escapeAttr(track.artist)}，点击播放"><span class="wall-tile-art">${trackCover(track, { title: track.album || track.title })}</span><span class="wall-tile-shade" aria-hidden="true"></span><span class="wall-tile-info"><span class="wall-tile-title">${esc(track.title)}</span><span class="wall-tile-artist">${esc(track.artist)}</span></span><span class="wall-tile-play" data-icon="${iconName}" aria-hidden="true">${ICON(iconName, 16)}</span></button>`;
+    return `<button class="wall-tile${current ? ' is-current' : ''}" type="button" data-action="hero-play" data-id="${escapeAttr(track.id)}" data-track-index="${index}"${cloneAttr} title="${escapeAttr(track.title)} · ${escapeAttr(track.artist)} — 点击播放" aria-label="唱片墙：${escapeAttr(track.title)} - ${escapeAttr(track.artist)}，点击播放">${trackCover(track, { title: track.album || track.title, minimal: true, className: 'wall-tile-art' })}<span class="wall-tile-info"><span class="wall-tile-title">${esc(track.title)}</span><span class="wall-tile-artist">${esc(track.artist)}</span></span><span class="wall-tile-play" data-icon="${iconName}" aria-hidden="true">${ICON(iconName, 16)}</span></button>`;
   }
 
   function wallPageHtml(items, start, duplicate) {
@@ -911,48 +657,155 @@
     const len = items.length;
     const start = Number(track.dataset.wallStart) || 0;
     const upward = track.parentElement?.classList.contains('up');
-    const page = (pageStart, duplicate) => {
-      pageTemplate.innerHTML = wallPageHtml(items, pageStart, duplicate);
-      return Array.from(pageTemplate.content.children);
-    };
-    // Do not put the next songs in both slots at the iteration boundary yet.
-    // Chromium can paint once after the DOM swap but before the animation's
-    // reset offset is applied. During that frame the old offset plus the new
-    // page would flash another set of covers for 1–2 frames. At the boundary,
-    // both slots therefore hold the page that was on screen just before the
-    // loop; the real next page is built in the off-screen slot next frame.
+    let nextStart;
+    let freshStart;
     if (upward) {
-      const nextStart = (start + WALL_PAGE_SIZE) % len;
-      const freshStart = (nextStart + WALL_PAGE_SIZE) % len;
-      // At the end of an "up" loop the second page is on screen.
-      const clone = second.map((tile) => tile.cloneNode(true));
-      clone.forEach((tile) => markWallTileDuplicate(tile));
+      nextStart = (start + WALL_PAGE_SIZE) % len;
+      freshStart = (nextStart + WALL_PAGE_SIZE) % len;
+    } else {
+      nextStart = ((start - WALL_PAGE_SIZE) % len + len) % len;
+      freshStart = nextStart;
+    }
+    // Pages are normally assembled and cover-loaded in idle time just before
+    // their seam (see scheduleWallPrebuild). Consuming that staged page here
+    // keeps the seam frame cheap; if it is not ready we fall back to building
+    // synchronously, so the loop is still correct on a cold start.
+    const prebuilt = track._wallPrebuilt;
+    track._wallPrebuilt = null;
+    let freshNodes = null;
+    if (prebuilt) {
+      if (prebuilt.target === freshStart) {
+        let ready = true;
+        for (const cover of prebuilt.stage.querySelectorAll('[data-cover-id]')) {
+          if (!cover.classList.contains('has-cover')) { ready = false; break; }
+        }
+        if (ready) freshNodes = Array.from(prebuilt.stage.children);
+      }
+      prebuilt.stage.remove();
+    }
+    if (upward) {
       for (const tile of second) markWallTilePrimary(tile);
       track.dataset.wallStart = String(nextStart);
-      track.replaceChildren(...second, ...clone);
-      C.hydrate(track);
-      requestAnimationFrame(() => {
-        if (!track.isConnected || track.dataset.wallStart !== String(nextStart)) return;
-        const primary = Array.from(track.children).slice(0, WALL_PAGE_SIZE);
-        track.replaceChildren(...primary, ...page(freshStart, true));
-        C.hydrate(track);
-      });
+      if (freshNodes) {
+        // Keep the already-visible page nodes untouched: remove the leaving
+        // page and append the staged page, instead of reinserting all 44.
+        for (const tile of first) tile.remove();
+        track.append(...freshNodes);
+      } else {
+        pageTemplate.innerHTML = wallPageHtml(items, freshStart, true);
+        track.replaceChildren(...second, ...Array.from(pageTemplate.content.children));
+      }
     } else {
-      const prevStart = ((start - WALL_PAGE_SIZE) % len + len) % len;
-      // At the end of a "down" loop the first page is on screen.
-      const clone = first.map((tile) => tile.cloneNode(true));
-      clone.forEach((tile) => markWallTilePrimary(tile));
       for (const tile of first) markWallTileDuplicate(tile);
-      track.dataset.wallStart = String(prevStart);
-      track.replaceChildren(...clone, ...first);
-      C.hydrate(track);
-      requestAnimationFrame(() => {
-        if (!track.isConnected || track.dataset.wallStart !== String(prevStart)) return;
-        const secondPage = Array.from(track.children).slice(WALL_PAGE_SIZE);
-        track.replaceChildren(...page(prevStart, false), ...secondPage);
-        C.hydrate(track);
-      });
+      track.dataset.wallStart = String(nextStart);
+      if (freshNodes) {
+        for (const tile of second) tile.remove();
+        track.prepend(...freshNodes);
+      } else {
+        pageTemplate.innerHTML = wallPageHtml(items, freshStart, false);
+        track.replaceChildren(...Array.from(pageTemplate.content.children), ...first);
+      }
     }
+    // Newly built tiles are plain markup until hydrated. Without this the
+    // recycled pages would only show gradient fallbacks (no photo).
+    if (!freshNodes) C.hydrate(track);
+  }
+
+  const WALL_PREBUILD_WINDOW_MS = 15000;
+  function buildWallPrebuild(track) {
+    if (!track?.isConnected || track._wallPrebuilt) return;
+    const items = wallColumnQueues[Number(track.dataset.col)];
+    if (!items || items.length < WALL_PAGE_SIZE) return;
+    const wrap = track.closest('.album-wall-wrap');
+    if (!wrap) return;
+    const upward = track.parentElement?.classList.contains('up');
+    const start = Number(track.dataset.wallStart) || 0;
+    const len = items.length;
+    // The next page to be built at the next seam.
+    const target = upward ? (start + WALL_PAGE_SIZE * 2) % len : ((start - WALL_PAGE_SIZE) % len + len) % len;
+    const stage = document.createElement('div');
+    stage.className = 'wall-column wall-staging';
+    stage.setAttribute('aria-hidden', 'true');
+    stage.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:auto;min-height:0;flex:none;display:grid;grid-template-columns:repeat(22,minmax(0,1fr));opacity:0;pointer-events:none;z-index:0;overflow:hidden;';
+    stage.innerHTML = wallPageHtml(items, target, upward);
+    wrap.append(stage);
+    C.hydrate(stage);
+    track._wallPrebuilt = { target, stage };
+    // Decode while the page is staged so moving it into the train cannot
+    // trigger a decode/settle hitch on the seam frame.
+    stage.addEventListener('load', () => {
+      for (const img of stage.querySelectorAll('img')) img.decode?.().catch(() => {});
+    }, true);
+  }
+  function scheduleWallPrebuild(track) {
+    if (!track || track._wallPrebuilt || track._wallPrebuildQueued) return;
+    track._wallPrebuildQueued = true;
+    const run = () => {
+      track._wallPrebuildQueued = false;
+      if (!track.isConnected || track._wallPrebuilt) return;
+      buildWallPrebuild(track);
+    };
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 2000 });
+    else window.setTimeout(run, 16);
+  }
+
+  // The poster wall is driven by this single rAF, not by a compositor CSS
+  // animation. The compositor can advance an old CSS animation across its
+  // iteration boundary before the main thread has committed the DOM page
+  // swap, which flashed the new page at the old offset for 1–2 frames. Here
+  // the phase, page swap and transform write all happen in one main-thread
+  // frame, so they are committed together. A stalled frame only skips a few
+  // pixels of travel; it can never show the wrong page.
+  const WALL_REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  // Columns with the same duration would otherwise all exchange pages in the
+  // same frame. Stagger their starting phase by a fraction of a second so the
+  // (small) page-swap work is spread over several frames instead of one long
+  // task. Within a 158s cycle this is only ~0.2s per column, invisible as a
+  // starting offset but enough to keep every seam frame light.
+  const WALL_PHASE_STAGGER = 0.0022;
+  let wallMotionFrame = 0;
+  function ensureWallMotionTicker() {
+    if (wallMotionFrame) return;
+    if (WALL_REDUCED_MOTION?.matches) return;
+    wallMotionFrame = requestAnimationFrame(tickWallMotion);
+  }
+  function tickWallMotion() {
+    wallMotionFrame = 0;
+    const wrap = document.querySelector('.album-wall-wrap');
+    if (!wrap || !wrap.isConnected) return;
+    const now = performance.now();
+    const paused = document.hidden || document.body.classList.contains('is-resizing');
+    let moved = false;
+    for (const track of wrap.querySelectorAll('.wall-column-track')) {
+      let duration = track._wallMotionDuration;
+      if (!(duration > 0)) {
+        const seconds = parseFloat(track.style.getPropertyValue('--dur'));
+        duration = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 60000;
+        track._wallMotionDuration = duration;
+        track._wallPhase = Math.floor((Number(track.dataset.col) || 0) / 6) * WALL_PHASE_STAGGER;
+        track._wallLastTime = now;
+      }
+      let phase = track._wallPhase;
+      const elapsed = Math.min(Math.max(0, now - track._wallLastTime), 100);
+      track._wallLastTime = now;
+      if (!paused && elapsed > 0) {
+        phase += elapsed / duration;
+        if (phase >= 1) {
+          phase -= Math.floor(phase);
+          advanceWallPage(track);
+        }
+        track._wallPhase = phase;
+        moved = true;
+      }
+      if ((1 - phase) * duration <= WALL_PREBUILD_WINDOW_MS) scheduleWallPrebuild(track);
+      if (moved || track._wallMotionApplied !== true) {
+        const upward = track.parentElement?.classList.contains('up');
+        const y = upward ? -phase * 50 : -(1 - phase) * 50;
+        track.style.transform = `translate3d(0, ${y.toFixed(4)}%, 0)`;
+        track._wallMotionApplied = true;
+      }
+    }
+    wallMotionFrame = requestAnimationFrame(tickWallMotion);
   }
 
   function albumWallHtml(tracks) {
@@ -999,7 +852,8 @@
       const seconds = Math.max(36, Math.round(WALL_PAGE_SIZE * WALL_TILE_SECONDS[col % WALL_TILE_SECONDS.length]));
       const primary = wallPageHtml(items, 0, false);
       const echo = wallPageHtml(items, WALL_PAGE_SIZE % items.length, true);
-      return `<div class="wall-column ${direction}"><div class="wall-column-track" data-col="${col}" data-wall-start="0" style="--dur:${seconds}s">${primary}${echo}</div></div>`;
+      const initialY = direction === 'down' ? '-50%' : '0%';
+      return `<div class="wall-column ${direction}"><div class="wall-column-track" data-col="${col}" data-wall-start="0" style="--dur:${seconds}s;transform:translate3d(0,${initialY},0)">${primary}${echo}</div></div>`;
     }).join('');
     return `<div class="album-wall-wrap"><section class="album-wall" id="album-wall" aria-label="唱片墙：全库 ${tracks.length} 首歌曲的无限漫游墙，可拖动、滚轮缩放">${columnsHtml}</section></div>`;
   }
@@ -1154,17 +1008,12 @@
       wallNav.width = wrap.clientWidth;
       wallNav.height = wrap.clientHeight;
       applyWallView(wrap);
+      ensureWallMotionTicker();
       return;
     }
     const nav = { wrap, drag: null, suppressClick: false, width: wrap.clientWidth, height: wrap.clientHeight, raf: 0 };
     wallNav = nav;
     applyWallView(wrap);
-    // A train has just looped: exchange its two fixed-size pages in place so
-    // the next chunk of the library glides in without growing the DOM.
-    wrap.addEventListener('animationiteration', (event) => {
-      const track = event.target;
-      if (track?.classList?.contains('wall-column-track')) advanceWallPage(track);
-    });
     wrap.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 && event.button !== 2) return;
       if (event.button === 0 && event.ctrlKey) return;
@@ -1235,6 +1084,7 @@
         queueWallView(live);
       });
     }
+    ensureWallMotionTicker();
   }
 
   function homeHtml() {
@@ -1505,11 +1355,6 @@
   function navigationItem(view, iconName, label, count) {
     const active = S.view === view && !S.query;
     return `<button class="nav-item ${active ? 'is-active' : ''}" data-action="navigate" data-view="${view}" aria-current="${active ? 'page' : 'false'}"><span class="nav-icon">${ICON(iconName, 19)}</span><span class="nav-label-text">${label}</span>${count !== undefined ? `<span class="count">${count}</span>` : ''}</button>`;
-  }
-
-  function syncNativeWindowTheme() {
-    // 1.1.11: dark appearance only. The light theme and its switcher are gone.
-    H.windowTheme?.('dark');
   }
 
   function serverItemHtml(server) {
@@ -1829,7 +1674,6 @@
   function renderView({ preserveScroll = false, animate = true } = {}) {
     const viewEl = $('#view');
     if (!viewEl) return;
-    stopPosterAuto();
     const isHome = S.view === 'home' && !S.query.trim();
     const cached = isHome ? homeViewCache : null;
     if (cached && cached.nodes.length) {
@@ -1852,7 +1696,6 @@
     primeWallCoverReveal(viewEl.querySelector('.album-wall-wrap'));
     syncRowStates();
     syncProgressUI();
-    bindPosterBook();
   }
 
   function navigate(view, params = {}) {
@@ -1934,9 +1777,6 @@
         icon.dataset.icon = iconName;
         icon.innerHTML = ICON(iconName, 16);
       }
-    }
-    for (const row of $$('.daily-pick-row')) {
-      row.classList.toggle('is-current', Boolean(currentId && row.dataset.id === currentId));
     }
   }
 
@@ -2143,7 +1983,7 @@
 
   function nowPlayingHtml(track) {
     const q = U.qualityMeta(track);
-    const sourceLabel = track.source === 'local' ? (S.platform === 'android' ? '来自手机' : '来自本机') : '来自 NAS';
+    const sourceLabel = track.source === 'local' ? '来自本机' : '来自 NAS';
     const queuePanel = `<aside class="np-queue-panel" aria-label="播放队列">${nowQueuePanelHtml()}</aside>`;
     const lyrics = S.lyrics && S.lyrics.trackId === track.id ? S.lyrics : null;
     const showLyrics = Boolean(S.lyricsOpen && lyrics);
@@ -2308,7 +2148,6 @@
     const currentText = fmtDuration(position); const totalText = fmtDuration(duration);
     for (const el of $$('[data-time-current]')) if (el.textContent !== currentText) el.textContent = currentText;
     for (const el of $$('[data-time-total]')) if (el.textContent !== totalText) el.textContent = totalText;
-    const heroArt = $('.hero-art'); if (heroArt) heroArt.classList.toggle('is-playing', state.status === 'playing');
     syncLyricsUI(position);
   }
 
@@ -2511,7 +2350,6 @@
   }
 
   function discoveryBlock(m) {
-    if (S.platform === 'android') return '';
     let result = '';
     if (m.discovering) result = `<div class="field-hint" style="margin-top:8px">正在扫描局域网里的 NAS，通常需要几秒钟…</div>`;
     else if (Array.isArray(m.devices)) {
@@ -2577,8 +2415,6 @@
     const editing = Boolean(m.editingId);
     const tabs = `${sourceTab('fnos', '飞牛音乐', 'wave', '推荐', m.draft.protocol)}${sourceTab('smb', 'SMB 共享', 'folder', '', m.draft.protocol)}${sourceTab('webdav', 'WebDAV', 'link', '', m.draft.protocol)}`;
     const status = m.status ? `<div class="form-status is-visible ${m.status.kind === 'loading' ? 'info' : m.status.kind}" id="form-status">${m.status.kind === 'loading' ? '<span class="spinner"></span>' : ICON(m.status.kind === 'error' ? 'info' : 'check', 15)}<span>${esc(m.status.text)}</span></div>` : `<div class="form-status" id="form-status"></div>`;
-    // 桌面端的本地音乐入口已经移到侧栏「音乐漫游」下面；Android 没有侧栏，保留弹窗内的入口。
-    const localRow = S.platform === 'android' && S.capabilities.localFolder ? `<div class="local-link-row"><span>${ICON('headphones', 15)} 也可以播放手机本地的音乐</span><button class="text-link-btn" type="button" data-action="pick-local-folder">选择文件夹 ${ICON('chevronRight', 13)}</button></div>` : '';
     const submitLabel = editing ? '测试并保存' : '测试并继续';
     const accessSwitch = `<div class="access-switch" role="group" aria-label="访问场景"><button class="access-pill ${m.draft.accessType === 'remote' ? '' : 'is-active'}" type="button" data-action="access-tab" data-access="lan">${ICON('wifi', 14)} 局域网</button><button class="access-pill ${m.draft.accessType === 'remote' ? 'is-active' : ''}" type="button" data-action="access-tab" data-access="remote">${ICON('link', 14)} 远程访问 · 外出</button></div>`;
     return `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal add-server-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -2586,7 +2422,6 @@
       ${accessSwitch}
       <div class="source-tabs" role="tablist" aria-label="连接方式">${tabs}</div>
       <div id="server-form-area">${serverFormFields(m)}</div>
-      ${localRow}
       ${status}
       <div class="modal-foot"><span class="foot-note">连接信息只保存在这台设备的应用数据中，不会上传到任何云端。</span><button class="btn secondary" type="button" data-action="close-modal">取消</button><button class="btn accent" type="button" id="server-submit" data-action="server-submit" ${m.busy ? 'disabled' : ''}>${m.busy ? '<span class="spinner"></span> 正在验证…' : escapeAttr(submitLabel)}</button></div>
     </div></div>`;
@@ -3098,28 +2933,6 @@
     await runModalDiscovery();
   }
 
-  async function pickLocalFolder() {
-    const m = S.modal; if (!m || m.type !== 'server' || m.busy) return;
-    m.busy = true;
-    let result;
-    try { result = await H.invoke('folder.pickLocal'); }
-    catch (err) { if (S.modal === m) { m.busy = false; m.status = { kind: 'error', text: err.message }; setModalStatus('error', err.message); } return; }
-    if (S.modal !== m) return;
-    m.busy = false;
-    if (!result || result.canceled || !result.path) return;
-    try {
-      const path = result.path;
-      const name = result.name || path.split(/[\\/]/).filter(Boolean).pop() || (S.platform === 'android' ? '手机本地音乐' : '本机音乐');
-      const saved = await H.invoke('server.save', { server: { protocol: 'local', name, path } });
-      closeModal();
-      await refreshLibraryFromBootstrap();
-      const server = S.servers.find((item) => item.id === saved?.server?.id) || { id: saved.server.id, name, protocol: 'local' };
-      toast(`已添加本机文件夹「${name}」`, 'success');
-      if (S.platform === 'android') await syncServer(server);
-      else openFolderPicker(server, '/');
-    } catch (err) { toast(err.message || '添加本机文件夹失败。', 'error'); }
-  }
-
   async function addLocalMusicFromSidebar() {
     if (!S.capabilities.localFolder || S.addingLocalMusic) return;
     S.addingLocalMusic = true;
@@ -3127,7 +2940,7 @@
       const result = await H.invoke('folder.pickLocal');
       if (!result || result.canceled || !result.path) return;
       const path = result.path;
-      const name = result.name || path.split(/[\\/]/).filter(Boolean).pop() || (S.platform === 'android' ? '手机本地音乐' : '本机音乐');
+      const name = result.name || path.split(/[\\/]/).filter(Boolean).pop() || '本机音乐';
       const saved = await H.invoke('server.save', { server: { protocol: 'local', name, path } });
       await refreshLibraryFromBootstrap();
       const server = S.servers.find((item) => item.id === saved?.server?.id) || { id: saved.server.id, name, protocol: 'local' };
@@ -3355,12 +3168,6 @@
         else await P.playContext(S.tracks.map((item) => item.id), heroId, { autoplay: true });
         break;
       }
-      case 'daily-play': {
-        const picks = dailyPosterTracks();
-        if (!picks.length) break;
-        await P.playContext(picks.map((item) => item.id), picks[0].id, { autoplay: true });
-        break;
-      }
       case 'roam': startRoam(); break;
       case 'show-more-tracks': {
         S.listLimit = Math.max(LIST_PAGE_SIZE, Number(S.listLimit) || LIST_PAGE_SIZE) + LIST_PAGE_SIZE;
@@ -3478,7 +3285,6 @@
       case 'modal-discover': await runModalDiscovery(); break;
       case 'use-device': useDevice(dataset.index); break;
       case 'server-submit': await submitServerForm(); break;
-      case 'pick-local-folder': await pickLocalFolder(); break;
       case 'add-local-music': await addLocalMusicFromSidebar(); break;
       case 'add-netdisk-music': openSourceManager('netdisk'); break;
       case 'netdisk-115-start': await start115Login(S.modal); break;
@@ -3811,29 +3617,11 @@
   /* Initialization                                                      */
   /* ------------------------------------------------------------------ */
 
-  // Android's hardware Back button asks this function first. Returning true
-  // means the page consumed the event (closed a sheet, overlay or view).
-  window.__ariaHandleBack = function () {
-    if (S.popover) { closePopover(); return true; }
-    if (S.modal) { closeModal(); return true; }
-    if (S.expanded) {
-      if (S.queueOpen) toggleNowQueue(false); else closeNowPlaying();
-      return true;
-    }
-    if (S.query) { clearSearch(); return true; }
-    if (S.view !== 'home' || Object.keys(S.params).length) { navigate('home'); return true; }
-    return false;
-  };
-
   async function init() {
     if (started) return;
     started = true;
-    S.theme = 'dark';
-    try { localStorage.setItem('aria.theme', 'dark'); } catch { /* ignore */ }
-    document.documentElement.dataset.theme = 'dark';
     try { S.sidebarHidden = localStorage.getItem('aria.sidebarHidden') === '1'; } catch { S.sidebarHidden = false; }
     document.body.classList.toggle('sidebar-hidden', Boolean(S.sidebarHidden));
-    syncNativeWindowTheme();
     document.body.classList.add(`platform-${H.platform}`);
     mountTopbar();
     bindEvents();

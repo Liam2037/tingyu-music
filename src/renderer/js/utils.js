@@ -73,11 +73,6 @@
     const p = paletteFor(seed);
     return `linear-gradient(140deg, ${p[0]} 0%, ${p[1]} 48%, ${p[2]} 100%)`;
   }
-  function glowFor(seed) {
-    const p = paletteFor(seed);
-    return `radial-gradient(circle at 20% 20%, ${p[0]}77, transparent 58%), radial-gradient(circle at 80% 75%, ${p[2]}88, transparent 60%)`;
-  }
-
   function extensionOf(name) {
     const match = /\.([a-z0-9]+)$/i.exec(String(name || ''));
     return match ? match[1].toLowerCase() : '';
@@ -117,14 +112,6 @@
     return parts.join(' · ') || qualityMeta(track).label;
   }
 
-  function greeting() {
-    const hour = new Date().getHours();
-    if (hour < 6) return '夜深了';
-    if (hour < 12) return '早上好';
-    if (hour < 18) return '下午好';
-    return '晚上好';
-  }
-
   function escapeRegExp(text) { return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
   function highlight(text, query) {
@@ -136,14 +123,6 @@
     } catch { return safe; }
   }
 
-  function debounce(fn, wait = 120) {
-    let timer = null;
-    return function (...args) {
-      clearTimeout(timer);
-      timer = setTimeout(() => fn.apply(this, args), wait);
-    };
-  }
-
   function normalizeSearch(text) { return String(text || '').toLocaleLowerCase(); }
 
   function formatDate(iso) {
@@ -153,11 +132,10 @@
   }
 
   function albumKey(track) { return `${track.album || '未知专辑'}\u0001${track.artist || '未知艺术家'}`; }
-  function artistKey(track) { return track.artist || '未知艺术家'; }
 
   window.AriaUtils = {
-    esc, clamp, fmtDuration, fmtLongDuration, fmtBytes, fmtCount, hashString, gradientFor, glowFor, paletteFor,
-    extensionOf, qualityMeta, specText, dsdRateLabel, greeting, highlight, debounce, normalizeSearch, formatDate,
-    albumKey, artistKey,
+    esc, clamp, fmtDuration, fmtLongDuration, fmtBytes, fmtCount, hashString, gradientFor, paletteFor,
+    extensionOf, qualityMeta, specText, dsdRateLabel, highlight, normalizeSearch, formatDate,
+    albumKey,
   };
 })();

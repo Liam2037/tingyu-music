@@ -4,6 +4,13 @@
   const { esc, paletteFor, gradientFor, hashString } = window.AriaUtils;
   const cache = new Map();
   const pending = new Map();
+  // The wall renders hundreds of covers simultaneously. Keep a separate
+  // cache of 320px thumbnails for wall tiles so full-size decoded covers
+  // (used by now-playing and album detail) are not multiplied hundreds of
+  // times in memory. The two caches stay independent.
+  const WALL_COVER_SIZE = 320;
+  const wallCache = new Map();
+  const wallPending = new Map();
   let observer = null;
   let wallObserver = null;
   let wallObserverRoot = null;
@@ -52,15 +59,36 @@
     return promise;
   }
 
+  async function loadWallCover(trackId) {
+    if (wallCache.has(trackId)) return wallCache.get(trackId);
+    if (wallPending.has(trackId)) return wallPending.get(trackId);
+    const promise = window.AriaHost.invoke('cover.get', { id: trackId, size: WALL_COVER_SIZE })
+      .then((url) => {
+        if (url) {
+          wallCache.set(trackId, url);
+          if (wallCache.size > 420) {
+            const firstKey = wallCache.keys().next().value;
+            if (firstKey && firstKey !== trackId) wallCache.delete(firstKey);
+          }
+        }
+        wallPending.delete(trackId);
+        return url || null;
+      })
+      .catch(() => { wallPending.delete(trackId); return null; });
+    wallPending.set(trackId, promise);
+    return promise;
+  }
+
   async function loadForElement(element) {
     if (!element.isConnected || element.dataset.coverRequested === '1') return;
     const trackId = element.dataset.coverId;
     if (!trackId) return;
     element.dataset.coverRequested = '1';
-    let url = cache.get(trackId);
-    if (!url) url = await loadCover(trackId);
+    const inWall = Boolean(element.closest?.('.album-wall-wrap'));
+    let url = inWall ? wallCache.get(trackId) : cache.get(trackId);
+    if (!url) url = inWall ? await loadWallCover(trackId) : await loadCover(trackId);
     if (!url || !element.isConnected) return;
-    if (cache.size > 420) {
+    if (!inWall && cache.size > 420) {
       const firstKey = cache.keys().next().value;
       if (firstKey && firstKey !== trackId) cache.delete(firstKey);
     }
@@ -95,7 +123,7 @@
    * Markup for a cover. Track metadata is escaped; the gradient is generated from
    * a fixed palette so no untrusted CSS ever reaches the page.
    */
-  function coverMarkup({ track, title, subtitle, seed, className = '', forceFallback = false }) {
+  function coverMarkup({ track, title, subtitle, seed, className = '', forceFallback = false, minimal = false }) {
     const seedText = seed || (track && (track.id || track.album || track.title)) || title || 'aria';
     const p = paletteFor(seedText);
     const coverId = track && track.cover && track.id ? track.id : null;
@@ -103,11 +131,16 @@
     const gradient = forceFallback ? gradientFor(seedText) : gradientFor(seedText);
     const coverAttr = coverId ? ` data-cover-id="${esc(coverId)}"` : '';
     return `<div class="cover ${esc(className)}"${coverAttr} style="--g1:${p[0]};--g2:${p[1]};--g3:${p[2]};background:${gradient}" role="img" aria-label="${esc(title || track?.title || '专辑封面')}">
-      <div class="cover-orb cover-orb-one"></div><div class="cover-orb cover-orb-two"></div>
-      <div class="cover-grid-lines"></div>
+      ${minimal ? '' : '<div class="cover-orb cover-orb-one"></div><div class="cover-orb cover-orb-two"></div><div class="cover-grid-lines"></div>'}
       <div class="cover-fallback"><span class="cover-glyph">${glyph}</span><span class="cover-tag">${esc(subtitle || track?.artist || 'TINGYU')}</span></div>
     </div>`;
   }
 
-  window.AriaCovers = { cache, hydrate: hydrateCovers, coverMarkup, loadCover, clear: () => { cache.clear(); pending.clear(); } };
+  window.AriaCovers = {
+    cache,
+    hydrate: hydrateCovers,
+    coverMarkup,
+    loadCover,
+    clear: () => { cache.clear(); pending.clear(); wallCache.clear(); wallPending.clear(); },
+  };
 })();
