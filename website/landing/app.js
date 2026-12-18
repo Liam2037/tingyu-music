@@ -158,4 +158,211 @@
       faqDetails.forEach((other) => { if (other !== item) other.open = false; });
     });
   });
+
+  /* ------------------------------------------------------------------ */
+  /* Live classic-cover backdrop + visitor photo picker                 */
+  /* Photos added here stay in this browser (IndexedDB/localStorage).    */
+  /* ------------------------------------------------------------------ */
+  const PosterWall = window.TingyuPosterWall;
+  if (PosterWall) {
+    const heroWall = $('#heroPosterWall');
+    const featureWall = $('#featurePosterWall');
+    const showcaseWall = $('#showcasePosterWall');
+    const picker = $('#sitePosterPicker');
+    const pickerPanel = $('#sitePosterPickerPanel');
+    const samplesHost = $('#sitePosterSamples');
+    const mineHost = $('#sitePosterMine');
+    const mineWrap = $('#sitePosterMineWrap');
+    const dropZone = $('#sitePosterDrop');
+    const chooseButton = $('#sitePosterChoose');
+    const fileInput = $('#sitePosterInput');
+    const resetButton = $('#sitePosterReset');
+    const messageEl = $('#sitePosterMessage');
+    const countEl = $('#sitePosterCount');
+    const builtin = PosterWall.defaults();
+    let custom = [];
+    let lastFocus = null;
+    let messageTimer = 0;
+
+    const escapeMarkup = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const activePosters = () => (custom.length ? [...custom, ...builtin] : builtin);
+
+    function showPickerMessage(text, isError = false) {
+      if (!messageEl) return;
+      window.clearTimeout(messageTimer);
+      messageEl.hidden = !text;
+      messageEl.textContent = text || '';
+      messageEl.classList.toggle('is-error', Boolean(isError));
+      if (text && !isError) messageTimer = window.setTimeout(() => { messageEl.hidden = true; }, 5200);
+    }
+
+    function syncPosterStatus() {
+      const status = custom.length ? `已加入我的 ${custom.length} 张照片 · 实时流动` : `${builtin.length} 张华语经典封面 · 实时流动`;
+      $$('[data-poster-status]').forEach((el) => { el.textContent = status; });
+      if (countEl) countEl.textContent = custom.length ? `已加入你的 ${custom.length} 张照片，和经典封面一起流动` : `${builtin.length} 张华语经典封面正在流动`;
+      if (resetButton) resetButton.disabled = custom.length === 0;
+    }
+
+    function renderLiveWalls() {
+      const posters = activePosters();
+      // Same column count, alternating directions, per-column tile count and
+      // base speed as the desktop empty-state theater (88s in app.js).
+      PosterWall.renderWall(heroWall, posters, { duration: 88 });
+      if (featureWall) PosterWall.renderWall(featureWall, posters, { duration: 76, perColumn: 4 });
+      if (showcaseWall) PosterWall.renderWall(showcaseWall, posters, { duration: 88 });
+      syncPosterStatus();
+    }
+
+    function renderPickerLibrary() {
+      if (samplesHost) {
+        samplesHost.innerHTML = builtin.map((item, index) => `<div class="site-poster-sample" role="img" aria-label="${escapeMarkup(`${item.title} · ${item.artist} · ${item.year}`)}">${PosterWall.cardHtml(item, index, {})}</div>`).join('');
+      }
+      if (mineHost) {
+        mineHost.innerHTML = custom.map((photo, index) => `<div class="site-poster-mine-item">${PosterWall.cardHtml(photo, index, {})}<button class="site-poster-mine-remove" type="button" data-site-poster-remove="${escapeMarkup(photo.id)}" aria-label="移除 ${escapeMarkup(photo.title || '这张照片')}" title="移除这张照片">×</button></div>`).join('');
+      }
+      if (mineWrap) mineWrap.hidden = custom.length === 0;
+      syncPosterStatus();
+    }
+
+    function setPickerBusy(busy) {
+      if (dropZone) dropZone.classList.toggle('is-busy', busy);
+      if (chooseButton) chooseButton.disabled = busy;
+      const title = dropZone?.querySelector('.site-poster-drop-copy strong');
+      if (title) title.textContent = busy ? '正在整理照片…' : '从你的设备选择照片';
+    }
+
+    function openPicker() {
+      if (!picker) return;
+      lastFocus = document.activeElement;
+      showPickerMessage('');
+      renderPickerLibrary();
+      picker.hidden = false;
+      document.body.classList.add('site-poster-open');
+      $$('[data-poster-open]').forEach((el) => el.setAttribute('aria-expanded', 'true'));
+      window.requestAnimationFrame(() => pickerPanel?.focus({ preventScroll: true }));
+    }
+
+    function closePicker() {
+      if (!picker || picker.hidden) return;
+      picker.hidden = true;
+      document.body.classList.remove('site-poster-open');
+      $$('[data-poster-open]').forEach((el) => el.setAttribute('aria-expanded', 'false'));
+      if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
+    }
+
+    async function handlePickedFiles(fileList) {
+      if (!dropZone || dropZone.classList.contains('is-busy')) return;
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const maxCustom = PosterWall.MAX_CUSTOM || 12;
+      if (custom.length >= maxCustom) {
+        showPickerMessage(`最多保存 ${maxCustom} 张照片，请先移除几张再添加。`, true);
+        return;
+      }
+      setPickerBusy(true);
+      try {
+        const result = await PosterWall.addFiles(files, custom);
+        if (result.added.length) {
+          custom = await PosterWall.saveCustom(result.photos);
+          renderLiveWalls();
+          renderPickerLibrary();
+          const extra = result.skipped.length ? `；另有 ${result.skipped.length} 张未添加（${result.skipped[0].reason}）` : '';
+          showPickerMessage(`已添加 ${result.added.length} 张照片，已加入首屏海报墙，和经典封面一起流动${extra}。`, false);
+        } else if (result.skipped.length) {
+          showPickerMessage(`未添加照片：${result.skipped[0].reason || '文件无法读取'}`, true);
+        }
+      } catch (error) {
+        showPickerMessage(error?.message || '添加照片失败，请稍后再试。', true);
+      } finally {
+        setPickerBusy(false);
+      }
+    }
+
+    $$('[data-poster-open]').forEach((button) => {
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.setAttribute('aria-expanded', 'false');
+      button.addEventListener('click', openPicker);
+    });
+    if (picker) {
+      picker.addEventListener('click', (event) => {
+        if (event.target.closest('[data-poster-close]')) closePicker();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (picker.hidden) return;
+        if (event.key === 'Escape') { event.preventDefault(); closePicker(); return; }
+        if (event.key !== 'Tab' || !pickerPanel) return;
+        const focusable = $$('button:not([disabled]), input:not([hidden]), [href], [tabindex]:not([tabindex="-1"])', pickerPanel).filter((el) => el.offsetParent !== null);
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === pickerPanel)) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      });
+    }
+    if (chooseButton && fileInput) {
+      chooseButton.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        const files = fileInput.files ? Array.from(fileInput.files) : [];
+        fileInput.value = '';
+        handlePickedFiles(files);
+      });
+    }
+    if (dropZone) {
+      ['dragenter', 'dragover'].forEach((name) => dropZone.addEventListener(name, (event) => {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+        dropZone.classList.add('is-dragover');
+      }));
+      dropZone.addEventListener('dragleave', (event) => {
+        if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove('is-dragover');
+      });
+      dropZone.addEventListener('drop', (event) => {
+        event.preventDefault();
+        dropZone.classList.remove('is-dragover');
+        handlePickedFiles(event.dataTransfer?.files);
+      });
+    }
+    if (resetButton) {
+      resetButton.addEventListener('click', async () => {
+        if (!custom.length) return;
+        resetButton.disabled = true;
+        try {
+          custom = await PosterWall.saveCustom([]);
+          renderLiveWalls();
+          renderPickerLibrary();
+          showPickerMessage(`已恢复 ${builtin.length} 张 80、90 年代华语经典唱片封面。`, false);
+        } catch (error) {
+          resetButton.disabled = false;
+          showPickerMessage(error?.message || '恢复内置海报失败，请稍后再试。', true);
+        }
+      });
+    }
+    if (mineHost) {
+      mineHost.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-site-poster-remove]');
+        if (!button) return;
+        const id = button.dataset.sitePosterRemove;
+        const next = custom.filter((photo) => photo.id !== id);
+        button.disabled = true;
+        try {
+          custom = await PosterWall.saveCustom(next);
+          renderLiveWalls();
+          renderPickerLibrary();
+          showPickerMessage(custom.length ? '已移除这张照片。' : `已移除全部自定义照片，恢复 ${builtin.length} 张经典封面。`, false);
+        } catch (error) {
+          button.disabled = false;
+          showPickerMessage(error?.message || '移除照片失败，请稍后再试。', true);
+        }
+      });
+    }
+
+    renderLiveWalls();
+    renderPickerLibrary();
+    PosterWall.loadCustom().then((stored) => {
+      if (!stored.length) return;
+      custom = stored;
+      renderLiveWalls();
+      if (picker && !picker.hidden) renderPickerLibrary();
+    }).catch(() => {});
+  }
 })();
