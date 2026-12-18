@@ -1,0 +1,367 @@
+{
+  "count": 36,
+  "range": "1982-1996 华语经典唱片封面",
+  "sourceNote": "封面来自网易云音乐公开专辑资料。版权归原唱片公司及权利人所有；本项目仅作演示背景展示，不代表与任何歌手、唱片公司存在合作或背书关系。",
+  "albums": [
+    {
+      "id": "p01",
+      "file": "poster-01.webp",
+      "title": "淡淡幽情",
+      "artist": "邓丽君",
+      "year": "1983",
+      "source": "https://music.163.com/album?id=23083",
+      "coverUrl": "https://p2.music.126.net/8YEMLo0K1rDpdrbopn8hfg==/109951169245083586.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p02",
+      "file": "poster-02.webp",
+      "title": "之乎者也",
+      "artist": "罗大佑",
+      "year": "1982",
+      "source": "https://music.163.com/album?id=10855",
+      "coverUrl": "https://p1.music.126.net/GR6OSPO_tYmk_U9g0OhR_A==/109951172346449536.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p03",
+      "file": "poster-03.webp",
+      "title": "搭错车",
+      "artist": "苏芮",
+      "year": "1983",
+      "source": "https://music.163.com/album?id=28644",
+      "coverUrl": "https://p1.music.126.net/4MxWiXf7EAaBWL_UrzeLcQ==/109951170216848503.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p04",
+      "file": "poster-04.webp",
+      "title": "生命中的精灵",
+      "artist": "李宗盛",
+      "year": "1986",
+      "source": "https://music.163.com/album?id=10811",
+      "coverUrl": "https://p1.music.126.net/ztYLTveilp7mxzXxyJoWGw==/109951172448957984.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p05",
+      "file": "poster-05.webp",
+      "title": "狼的专辑",
+      "artist": "齐秦",
+      "year": "1985",
+      "source": "https://music.163.com/album?id=14319",
+      "coverUrl": "https://p1.music.126.net/fJMOYLonFEAI_7WbCzzllA==/109951166863534922.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p06",
+      "file": "poster-06.webp",
+      "title": "一场游戏一场梦",
+      "artist": "王杰",
+      "year": "1987",
+      "source": "https://music.163.com/album?id=15964",
+      "coverUrl": "https://p1.music.126.net/cHOZJgBznifZfTT9NwlaWA==/109951170602036713.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p07",
+      "file": "poster-07.webp",
+      "title": "偏偏喜欢你",
+      "artist": "陈百强",
+      "year": "1983",
+      "source": "https://music.163.com/album?id=6519",
+      "coverUrl": "https://p1.music.126.net/YJnzBsRGbX_JKc3uLIILYA==/109951169052554355.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p08",
+      "file": "poster-08.webp",
+      "title": "爱的根源",
+      "artist": "谭咏麟",
+      "year": "1984",
+      "source": "https://music.163.com/album?id=489703",
+      "coverUrl": "https://p1.music.126.net/B6tPgW618yASmCe5Xu9U6Q==/109951172051691842.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p09",
+      "file": "poster-09.webp",
+      "title": "烈焰红唇",
+      "artist": "梅艳芳",
+      "year": "1987",
+      "source": "https://music.163.com/album?id=27443",
+      "coverUrl": "https://p1.music.126.net/Is0Am6G25gwSbAX-jTWwKw==/109951168750949117.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p10",
+      "file": "poster-10.webp",
+      "title": "永远是你的朋友",
+      "artist": "陈慧娴",
+      "year": "1989",
+      "source": "https://music.163.com/album?id=21544",
+      "coverUrl": "https://p2.music.126.net/eWM3mr_cwIXjntyNWHYipw==/109951169338456472.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p11",
+      "file": "poster-11.webp",
+      "title": "秘密警察",
+      "artist": "Beyond",
+      "year": "1988",
+      "source": "https://music.163.com/album?id=34272",
+      "coverUrl": "https://p1.music.126.net/U_vEs4nVAdMO0yJtRgk3_Q==/109951171866773869.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p12",
+      "file": "poster-12.webp",
+      "title": "爱",
+      "artist": "小虎队",
+      "year": "1991",
+      "source": "https://music.163.com/album?id=38429",
+      "coverUrl": "https://p2.music.126.net/JxLzpM6FFUzaK287cnAZGA==/109951172006855343.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p13",
+      "file": "poster-13.webp",
+      "title": "新长征路上的摇滚",
+      "artist": "崔健",
+      "year": "1989",
+      "source": "https://music.163.com/album?id=6311",
+      "coverUrl": "https://p1.music.126.net/lMEmMiiyItFKrPg610JvOA==/109951167411733685.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p14",
+      "file": "poster-14.webp",
+      "title": "梦回唐朝",
+      "artist": "唐朝乐队",
+      "year": "1992",
+      "source": "https://music.163.com/album?id=37806",
+      "coverUrl": "https://p1.music.126.net/LXcGUC-VTNuizrvuks_pig==/109951170216839320.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p15",
+      "file": "poster-15.webp",
+      "title": "黑豹",
+      "artist": "黑豹乐队",
+      "year": "1991",
+      "source": "https://music.163.com/album?id=35273",
+      "coverUrl": "https://p1.music.126.net/IYmWoRF9sLry9dkzYeFXPQ==/54975581405042.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p16",
+      "file": "poster-16.webp",
+      "title": "黑梦",
+      "artist": "窦唯",
+      "year": "1994",
+      "source": "https://music.163.com/album?id=7608",
+      "coverUrl": "https://p1.music.126.net/R0wMPraoQqedutLeQz2okA==/109951163269912492.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p17",
+      "file": "poster-17.webp",
+      "title": "天空",
+      "artist": "王菲",
+      "year": "1994",
+      "source": "https://music.163.com/album?id=29764",
+      "coverUrl": "https://p2.music.126.net/LUHt0CiTQabgEnh0kPmz5w==/109951174230972607.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p18",
+      "file": "poster-18.webp",
+      "title": "吻别",
+      "artist": "张学友",
+      "year": "1993",
+      "source": "https://music.163.com/album?id=19243",
+      "coverUrl": "https://p1.music.126.net/qGTa0B81OLZBgHjFKCcOiw==/109951172128628495.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p19",
+      "file": "poster-19.webp",
+      "title": "爱上一个不回家的人",
+      "artist": "林忆莲",
+      "year": "1990",
+      "source": "https://music.163.com/album?id=25688",
+      "coverUrl": "https://p2.music.126.net/jAnEGp8Is6NidtoiYWbjLw==/109951170708698221.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p20",
+      "file": "poster-20.webp",
+      "title": "白天不懂夜的黑",
+      "artist": "那英",
+      "year": "1995",
+      "source": "https://music.163.com/album?id=27854",
+      "coverUrl": "https://p2.music.126.net/Khimy92yfGhFc35fKV3nCg==/109951167343214444.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p21",
+      "file": "poster-21.webp",
+      "title": "渴望",
+      "artist": "毛阿敏",
+      "year": "1991",
+      "source": "https://music.163.com/album?id=27450",
+      "coverUrl": "https://p1.music.126.net/-ZvVj9YNhDuv_sUulKmJBg==/109951170034524359.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p22",
+      "file": "poster-22.webp",
+      "title": "让我欢喜让我忧",
+      "artist": "周华健",
+      "year": "1991",
+      "source": "https://music.163.com/album?id=19050",
+      "coverUrl": "https://p2.music.126.net/lPTxG0WlUb2T57DqAGXAZA==/109951165611286331.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p23",
+      "file": "poster-23.webp",
+      "title": "大海",
+      "artist": "张雨生",
+      "year": "1992",
+      "source": "https://music.163.com/album?id=19049",
+      "coverUrl": "https://p1.music.126.net/5mZ92HTkHK3Ba9VXwVqN9Q==/109951165517460254.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p24",
+      "file": "poster-24.webp",
+      "title": "私房歌",
+      "artist": "郑智化",
+      "year": "1992",
+      "source": "https://music.163.com/album?id=19238",
+      "coverUrl": "https://p1.music.126.net/PwTxaxmsUZTjwOGbxcOfow==/109951168694933635.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p25",
+      "file": "poster-25.webp",
+      "title": "心事",
+      "artist": "张信哲",
+      "year": "1993",
+      "source": "https://music.163.com/album?id=19000",
+      "coverUrl": "https://p1.music.126.net/BQJpRnjvrwCzl83Mgjz9RA==/109951172136041942.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p26",
+      "file": "poster-26.webp",
+      "title": "心太软",
+      "artist": "任贤齐",
+      "year": "1996",
+      "source": "https://music.163.com/album?id=14449",
+      "coverUrl": "https://p2.music.126.net/BV2GEtR9lXPfXFnUK_uG7g==/109951165611289263.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p27",
+      "file": "poster-27.webp",
+      "title": "风含情水含笑",
+      "artist": "杨钰莹",
+      "year": "1993",
+      "source": "https://music.163.com/album?id=31434",
+      "coverUrl": "https://p1.music.126.net/d4zWU7ccEshkz7NxJsa_MA==/109951163105539332.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p28",
+      "file": "poster-28.webp",
+      "title": "跨越四海的歌声",
+      "artist": "费翔",
+      "year": "1986",
+      "source": "https://music.163.com/album?id=8190",
+      "coverUrl": "https://p2.music.126.net/0M0FqXJCT8z4rFrth_FKSg==/109951168084312698.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p29",
+      "file": "poster-29.webp",
+      "title": "潇洒走一回",
+      "artist": "叶倩文",
+      "year": "1991",
+      "source": "https://music.163.com/album?id=31538",
+      "coverUrl": "https://p2.music.126.net/uM5ffEWK7a5wrkpM-gQUdg==/26388279082037.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p30",
+      "file": "poster-30.webp",
+      "title": "此情可待",
+      "artist": "蔡琴",
+      "year": "1984",
+      "source": "https://music.163.com/album?id=21477",
+      "coverUrl": "https://p2.music.126.net/3pJEUwT8Cn541BOPop4McQ==/109951173628460576.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p31",
+      "file": "poster-31.webp",
+      "title": "跟你说 听你说",
+      "artist": "陈淑桦",
+      "year": "1989",
+      "source": "https://music.163.com/album?id=21461",
+      "coverUrl": "https://p2.music.126.net/AxbP-okvGOTlCUY5bBtf6Q==/109951171989663281.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p32",
+      "file": "poster-32.webp",
+      "title": "冬季到台北来看雨",
+      "artist": "孟庭苇",
+      "year": "1992",
+      "source": "https://music.163.com/album?id=27485",
+      "coverUrl": "https://p1.music.126.net/qjXOxWozce-bGZyiIeQScQ==/109951166782953392.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p33",
+      "file": "poster-33.webp",
+      "title": "我想有个家",
+      "artist": "潘美辰",
+      "year": "1990",
+      "source": "https://music.163.com/album?id=27953",
+      "coverUrl": "https://p2.music.126.net/ffdBJllw0ugffwT_-1HHqg==/57174604650129.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p34",
+      "file": "poster-34.webp",
+      "title": "其实你不懂我的心",
+      "artist": "童安格",
+      "year": "1989",
+      "source": "https://music.163.com/album?id=15224",
+      "coverUrl": "https://p1.music.126.net/adpk3YWadGHzcFz9Rd_EeA==/109951164843924659.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p35",
+      "file": "poster-35.webp",
+      "title": "让我一次爱个够",
+      "artist": "庾澄庆",
+      "year": "1989",
+      "source": "https://music.163.com/album?id=17972",
+      "coverUrl": "https://p2.music.126.net/25JhItLcePxnrNHYRd6V7g==/109951167430266156.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    },
+    {
+      "id": "p36",
+      "file": "poster-36.webp",
+      "title": "请把我的情感带回家",
+      "artist": "郭富城",
+      "year": "1990",
+      "source": "https://music.163.com/album?id=8739",
+      "coverUrl": "https://p2.music.126.net/MhiZPbbKxE3t4jv3bYU0Vw==/109951165674643768.jpg",
+      "note": "唱片封面版权归原唱片公司及权利人所有；仅作演示背景，公开或商业使用请取得授权或替换为已授权素材。"
+    }
+  ]
+}
